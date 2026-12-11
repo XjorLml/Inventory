@@ -5,8 +5,13 @@ export async function middleware(request) {
 
   const { pathname } = request.nextUrl;
 
-  const publicPaths = ["/login", "/auth/callback", "/api/health"];
+  const publicPaths = ["/welcome", "/login", "/auth/callback", "/api/health"];
   const isPublic = publicPaths.some((p) => pathname.startsWith(p));
+
+  // Signed-out visitors to the root see the public home page, not the login screen
+  if (!user && pathname === "/") {
+    return Response.redirect(new URL("/welcome", request.url));
+  }
 
   if (!user && !isPublic) {
     const loginUrl = new URL("/login", request.url);
@@ -14,7 +19,7 @@ export async function middleware(request) {
     return Response.redirect(loginUrl);
   }
 
-  if (user && pathname === "/login") {
+  if (user && (pathname === "/login" || pathname === "/welcome")) {
     return Response.redirect(new URL("/", request.url));
   }
 
