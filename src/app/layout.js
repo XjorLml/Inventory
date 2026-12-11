@@ -1,8 +1,7 @@
 import { Geist } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
-import BottomNav from "@/components/BottomNav";
-import UserButton from "@/components/UserButton";
+import AppShell from "@/components/AppShell";
 
 const geist = Geist({ subsets: ["latin"] });
 
@@ -33,20 +32,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={`${geist.className} bg-zinc-100`}>
-        {/* Top header */}
-        <header className="bg-white border-b px-4 py-3 sticky top-0 z-40">
-          <div className="max-w-lg mx-auto flex items-center justify-between">
-            <h1 className="text-lg font-bold">📦 Inventory</h1>
-            <UserButton />
-          </div>
-        </header>
-
-        {/* Page content */}
-        <main className="px-4 py-5 pb-24 max-w-lg mx-auto">{children}</main>
-
-        {/* Bottom navigation */}
+        <AppShell>{children}</AppShell>
         <Toaster position="bottom-center" />
-        <BottomNav />
       </body>
     </html>
   );
