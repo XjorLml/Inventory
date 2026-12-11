@@ -11,8 +11,13 @@ const links = [
   { href: '/settings',       label: 'Settings', Icon: Settings },
 ]
 
+// Public pages: every nav link needs a session, so there's nothing to show
+const HIDDEN_ON = ['/welcome', '/login']
+
 export default function BottomNav() {
   const pathname = usePathname()
+
+  if (HIDDEN_ON.includes(pathname)) return null
 
   const isActive = (href) => {
     if (href === '/') return pathname === '/'

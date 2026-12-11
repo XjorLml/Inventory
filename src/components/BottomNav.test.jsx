@@ -119,6 +119,16 @@ describe("BottomNav", () => {
     expect(settingsLink).toHaveAttribute("href", "/settings");
   });
 
+  it.each(["/welcome", "/login"])(
+    "renders nothing on the public page %s",
+    (path) => {
+      usePathname.mockReturnValue(path);
+      const { container } = render(<BottomNav />);
+
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
   it("has proper navigation structure", () => {
     usePathname.mockReturnValue("/");
     render(<BottomNav />);
