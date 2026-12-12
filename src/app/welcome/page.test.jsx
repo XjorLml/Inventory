@@ -1,6 +1,9 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import WelcomePage from "./page";
+import { getSeason } from "@/lib/season";
+
+jest.mock("@/lib/season", () => ({ getSeason: jest.fn() }));
 
 jest.mock("@/app/login/GoogleSignInButton", () => {
   function MockGoogleSignInButton({ label = "Sign in with Google" }) {
@@ -37,11 +40,47 @@ jest.mock("next/link", () => {
 });
 
 describe("WelcomePage", () => {
+  beforeEach(() => {
+    getSeason.mockReturnValue({ status: "off", daysUntilStart: 171, weeksUntilStart: 25 });
+  });
+
   it("renders the headline as the page's h1", () => {
     render(<WelcomePage />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Know what you have. Never run out.",
+      "Stock up before the rain.",
     );
+  });
+
+  it("introduces Bitbit's three moods", () => {
+    render(<WelcomePage />);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Bitbit keeps watch" }),
+    ).toBeInTheDocument();
+    for (const title of ["All stocked up", "Running low", "Ran out"]) {
+      expect(
+        screen.getByRole("heading", { level: 3, name: title }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it.each([
+    [{ status: "before", daysUntilStart: 33, weeksUntilStart: 5 }, "Rainy season starts in 5 weeks"],
+    [{ status: "before", daysUntilStart: 3, weeksUntilStart: 1 }, "Rainy season starts this week"],
+    [{ status: "during", daysUntilStart: null, weeksUntilStart: null }, "It's rainy season. Is your pantry ready?"],
+    [{ status: "off", daysUntilStart: 171, weeksUntilStart: 25 }, "Be ready for the next rainy season"],
+  ])("shows a season note (%o)", (season, note) => {
+    getSeason.mockReturnValue(season);
+    render(<WelcomePage />);
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("signs the footer with the Pantry logo", () => {
+    render(<WelcomePage />);
+    const footer = screen.getByRole("contentinfo");
+    expect(within(footer).getByText("Pantry", { selector: ".sr-only" })).toBeInTheDocument();
+    expect(
+      within(footer).getByText(`© ${new Date().getFullYear()} Pantry`),
+    ).toBeInTheDocument();
   });
 
   it("lists the app's features", () => {

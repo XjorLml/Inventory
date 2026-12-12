@@ -46,7 +46,7 @@ describe('AssistantClient', () => {
   describe('Render', () => {
     it('renders the empty state with suggestion cards', () => {
       render(<AssistantClient />);
-      expect(screen.getByText(/Your inventory assistant/i)).toBeInTheDocument();
+      expect(screen.getByText(/Your pantry assistant/i)).toBeInTheDocument();
       expect(screen.getByText('What can I cook?')).toBeInTheDocument();
       expect(screen.getByText('What should I buy?')).toBeInTheDocument();
       expect(screen.getByText('Running low')).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('AssistantClient', () => {
 
       await user.click(screen.getByRole('button', { name: /start a new conversation/i }));
 
-      expect(screen.getByText(/Your inventory assistant/i)).toBeInTheDocument();
+      expect(screen.getByText(/Your pantry assistant/i)).toBeInTheDocument();
       expect(screen.queryByText('reply')).not.toBeInTheDocument();
     });
   });
@@ -186,7 +186,7 @@ describe('AssistantClient', () => {
 
       expect(screen.getByText('How much rice?')).toBeInTheDocument();
       expect(screen.getByText('You have 12 kg.')).toBeInTheDocument();
-      expect(screen.queryByText(/Your inventory assistant/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Your pantry assistant/i)).not.toBeInTheDocument();
     });
   });
 });

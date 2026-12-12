@@ -23,7 +23,7 @@ const SUGGESTIONS = [
   {
     Icon: ShoppingCart,
     label: "What should I buy?",
-    prompt: "Based on my inventory and what's running low, what should I buy next?",
+    prompt: "Based on my pantry and what's running low, what should I buy next?",
   },
   {
     Icon: TriangleAlert,
@@ -171,7 +171,7 @@ export default function AssistantClient({ initialMessages = [] } = {}) {
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm leading-tight">Assistant</p>
           <p className="text-xs text-muted-foreground truncate">
-            Knows your inventory — cooking, buying & restocking
+            Knows your pantry: cooking, buying and restocking
           </p>
         </div>
         {hasMessages && (
@@ -204,7 +204,7 @@ export default function AssistantClient({ initialMessages = [] } = {}) {
               <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                 <Bot className="w-7 h-7 text-primary" />
               </div>
-              <h3 className="font-bold">Your inventory assistant</h3>
+              <h3 className="font-bold">Your pantry assistant</h3>
               <p className="text-sm text-muted-foreground mt-1 mb-6 max-w-[16rem]">
                 Ask about meals you can make, what to buy next, or what needs restocking.
               </p>
@@ -280,7 +280,7 @@ export default function AssistantClient({ initialMessages = [] } = {}) {
           }}
           onKeyDown={handleKeyDown}
           rows={1}
-          placeholder="Ask about your inventory…"
+          placeholder="Ask Bitbit about your pantry…"
           disabled={streaming}
           aria-label="Ask the AI assistant"
           className="border-0 rounded-xl min-h-9 max-h-[7.5rem] resize-none py-2 focus-visible:ring-0 focus-visible:border-0 bg-transparent"

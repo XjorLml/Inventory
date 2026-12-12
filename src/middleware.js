@@ -31,7 +31,9 @@ export async function middleware(request) {
 }
 
 export const config = {
+  // Static files are skipped, so signed-out visitors (welcome, login) can
+  // load icons and Bitbit's artwork
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|workbox-|icons/|api/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|workbox-|icons/|mascot/|api/).*)",
   ],
 };

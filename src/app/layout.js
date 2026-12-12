@@ -16,11 +16,13 @@ const fredoka = Fredoka({
 
 export const metadata = {
   manifest: "/manifest.json",
-  title: "Inventory App",
-  description: "Manage your inventory",
+  applicationName: "Pantry",
+  title: { default: "Pantry", template: "%s · Pantry" },
+  description:
+    "Keep count of what you have at home and stock up before the rainy season.",
   icons: {
     icon: [
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon.svg", type: "image/svg+xml" },
       { url: "/icons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/icons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
     ],
@@ -28,8 +30,9 @@ export const metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Inventory",
+    // Dark status-bar text: white (black-translucent) vanished on the cream header
+    statusBarStyle: "default",
+    title: "Pantry",
   },
 };
 

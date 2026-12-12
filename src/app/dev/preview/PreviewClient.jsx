@@ -22,12 +22,21 @@ import SettingsLoading from "@/app/settings/loading";
 import ProductsLoading from "@/app/products/loading";
 import CategoriesLoading from "@/app/categories/loading";
 import UnitsLoading from "@/app/units/loading";
+import SigningIn from "@/components/brand/SigningIn";
+import BrandSheet from "./BrandSheet";
 import * as fx from "./fixtures";
 
 const noop = () => {};
 const wait = () => new Promise(() => {}); // never resolves: shows the pending state
 
 const SCREENS = {
+  brand: {
+    label: "Brand",
+    states: {
+      default: BrandSheet,
+      "signing-in": SigningIn,
+    },
+  },
   home: {
     label: "Stock list",
     states: {

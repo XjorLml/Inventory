@@ -6,6 +6,17 @@ jest.mock("next/navigation", () => ({
   usePathname: jest.fn(),
 }));
 
+jest.mock("next/link", () => {
+  function MockLink({ children, href, ...props }) {
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    );
+  }
+  return MockLink;
+});
+
 jest.mock("@/components/UserButton", () => {
   function MockUserButton() {
     return <div data-testid="user-button" />;
@@ -31,9 +42,7 @@ describe("AppShell", () => {
       </AppShell>,
     );
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: "📦 Inventory" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByTestId("user-button")).toBeInTheDocument();
     expect(screen.getByRole("main")).toContainElement(
       screen.getByText("Page content"),
@@ -41,16 +50,30 @@ describe("AppShell", () => {
     expect(screen.getByTestId("bottom-nav")).toBeInTheDocument();
   });
 
-  it("renders the welcome page on its own, without the app chrome", () => {
-    usePathname.mockReturnValue("/welcome");
-    const { container } = render(
+  it("shows the Pantry logo as a link home", () => {
+    usePathname.mockReturnValue("/settings");
+    render(
       <AppShell>
-        <p>Welcome content</p>
+        <p>Settings</p>
       </AppShell>,
     );
 
-    expect(container.innerHTML).toBe("<p>Welcome content</p>");
-    expect(screen.queryByTestId("bottom-nav")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("user-button")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pantry" })).toHaveAttribute("href", "/");
   });
+
+  it.each(["/welcome", "/login", "/auth/callback"])(
+    "renders %s on its own, without the app chrome",
+    (path) => {
+      usePathname.mockReturnValue(path);
+      const { container } = render(
+        <AppShell>
+          <p>Full-screen content</p>
+        </AppShell>,
+      );
+
+      expect(container.innerHTML).toBe("<p>Full-screen content</p>");
+      expect(screen.queryByTestId("bottom-nav")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("user-button")).not.toBeInTheDocument();
+    },
+  );
 });

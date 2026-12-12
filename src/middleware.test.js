@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { middleware } from "./middleware";
+import { config, middleware } from "./middleware";
 import { updateSession } from "@/lib/supabase/middleware";
 
 jest.mock("@/lib/supabase/middleware", () => ({
@@ -51,6 +51,25 @@ describe("middleware", () => {
   it("still sends signed-in users on /login to the dashboard", async () => {
     const res = await visit("/login", signedIn);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/`);
+  });
+
+  describe("matcher", () => {
+    // Next matches the whole pathname against the pattern
+    const runsOn = (path) => new RegExp(`^${config.matcher[0]}$`).test(path);
+
+    it.each(["/", "/welcome", "/login", "/settings", "/dev/preview"])(
+      "runs on the page %s",
+      (path) => expect(runsOn(path)).toBe(true),
+    );
+
+    it.each([
+      "/mascot/bitbit-happy.webp",
+      "/icons/icon-192x192.png",
+      "/manifest.json",
+      "/favicon.ico",
+      "/_next/static/chunk.js",
+      "/api/assistant",
+    ])("skips the static file or API route %s", (path) => expect(runsOn(path)).toBe(false));
   });
 
   describe("dev design preview", () => {
