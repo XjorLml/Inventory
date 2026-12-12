@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Bitbit, { POSES } from "@/components/mascot/Bitbit";
-import BitbitMark from "@/components/mascot/BitbitMark";
 import Wordmark from "@/components/brand/Wordmark";
 import Logo from "@/components/brand/Logo";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -28,9 +27,7 @@ export default function BrandSheet() {
         <div className="flex items-center gap-6">
           <Logo />
           <Logo markSize={22} wordmarkClassName="text-base" />
-          <BitbitMark size={16} />
-          <BitbitMark size={32} />
-          <BitbitMark size={48} />
+          <Logo markSize={44} wordmarkClassName="text-3xl" />
         </div>
       </section>
 

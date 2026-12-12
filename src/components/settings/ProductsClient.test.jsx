@@ -294,7 +294,7 @@ describe('ProductsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Product added', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Product added');
     });
 
     it('shows error on create failure', async () => {
@@ -531,7 +531,7 @@ describe('ProductsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Product deleted', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Product deleted');
     });
 
     it('closes delete dialog on cancel', async () => {

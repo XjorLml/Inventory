@@ -52,7 +52,7 @@ export default function UserButton() {
               {(name || "U")[0].toUpperCase()}
             </div>
           )}
-          <LogOut className="w-3.5 h-3.5 text-muted-foreground" />
+          <LogOut size={14} className="text-muted-foreground" aria-hidden="true" />
         </button>
       </div>
 

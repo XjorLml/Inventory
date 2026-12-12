@@ -139,7 +139,7 @@ describe('UnitsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Unit added', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Unit added');
     });
 
     it('validates empty name', async () => {
@@ -150,7 +150,7 @@ describe('UnitsClient CRUD Operations', () => {
       await user.click(screen.getByRole('button', { name: 'Add Unit' }));
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Name cannot be empty', expect.anything());
+        expect(toast.error).toHaveBeenCalledWith('Name cannot be empty');
       });
     });
   });
@@ -188,7 +188,7 @@ describe('UnitsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Unit updated', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Unit updated');
     });
   });
 
@@ -222,7 +222,7 @@ describe('UnitsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Unit deleted', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Unit deleted');
     });
   });
 });

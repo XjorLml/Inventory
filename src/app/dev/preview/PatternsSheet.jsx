@@ -7,7 +7,6 @@ import StatusPill from "@/components/patterns/StatusPill";
 import QuantityStepper from "@/components/patterns/QuantityStepper";
 import FloatingAction from "@/components/patterns/FloatingAction";
 import RainyNudge, { resetRainyNudge } from "@/components/patterns/RainyNudge";
-import BitbitMark from "@/components/mascot/BitbitMark";
 import Bitbit from "@/components/mascot/Bitbit";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
@@ -96,9 +95,6 @@ export default function PatternsSheet() {
 
       <Section title="Toasts">
         <div className="flex items-center gap-3">
-          <BitbitMark mood="happy" size={40} />
-          <BitbitMark mood="worried" size={40} />
-          <BitbitMark mood="sad" size={40} />
           <Button variant="outline" size="sm" onClick={() => fireToasts()}>
             Show toasts
           </Button>

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import Bitbit from "@/components/mascot/Bitbit";
-import BitbitMark from "@/components/mascot/BitbitMark";
+import Image from "next/image";
 import {
   Send,
   Square,
@@ -168,7 +168,7 @@ export default function AssistantClient({ initialMessages = [] } = {}) {
       {/* Chat header: Bitbit is the assistant */}
       <div className="mb-3 flex shrink-0 items-center gap-3 rounded-card border bg-card py-2 pr-2 pl-3 shadow-card">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10">
-          <BitbitMark size={34} />
+          <Image src="/mascot/bitbit-head.webp" alt="" width={34} height={34} />
         </span>
         <div className="flex-1 min-w-0">
           <h1 className="text-lg leading-tight font-semibold">Bitbit</h1>

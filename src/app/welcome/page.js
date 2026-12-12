@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
+  Bot,
   CloudRain,
   Package,
   ShoppingCart,
@@ -10,7 +11,6 @@ import {
 import GoogleSignInButton from "@/app/login/GoogleSignInButton";
 import PhoneMockup from "@/components/welcome/PhoneMockup";
 import Bitbit from "@/components/mascot/Bitbit";
-import BitbitMark from "@/components/mascot/BitbitMark";
 import Logo from "@/components/brand/Logo";
 import RainBackdrop from "@/components/brand/RainBackdrop";
 import { getSeason, seasonHeadline } from "@/lib/season";
@@ -117,10 +117,10 @@ const FEATURES = [
     Preview: ShoppingPreview,
   },
   {
-    Icon: BitbitMark,
+    Icon: Bot,
     title: "AI assistant",
     body: "Ask Bitbit what you can cook with what you have, or what you should buy next.",
-    tile: "bg-secondary",
+    tile: "bg-secondary text-foreground",
     Preview: AssistantPreview,
   },
 ];

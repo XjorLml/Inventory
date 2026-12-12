@@ -1,23 +1,27 @@
 /**
  * Pantry brand assets: Bitbit stickers and app icons.
  *
- *   node scripts/build-brand-assets.mjs
- *   node scripts/build-brand-assets.mjs --preview <dir>   (also writes contact sheets)
+ *   node scripts/build-brand-assets.mjs              (both)
+ *   node scripts/build-brand-assets.mjs --mascot     (stickers only)
+ *   node scripts/build-brand-assets.mjs --icons      (icons only)
+ *   add --preview <dir> to also write contact sheets
  *
  * Mascot: assets/mascot/bitbit-<pose>.png, stickers on an opaque background
  *   -> public/mascot/bitbit-<pose>.webp with the background cut out. Every
  *      character pose gets the same square crop, so poses line up when Bitbit
  *      crossfades from one mood to another.
  *
- * Icons: drawn from src/components/mascot/mark.js
- *   -> public/icons/favicon.svg, icon.svg, favicon-{16,32,48}.png,
- *      icon-{72..512}.png, icon-maskable-512x512.png, apple-touch-icon.png
- *   -> src/app/favicon.ico
+ * Icons: Bitbit's head from the brand lockup, assets/brand/pantry-lockup.png,
+ *   cut out of its rainy-night background
+ *   -> public/mascot/bitbit-head.webp (the header logo)
+ *   -> public/icons/favicon-{16,32,48}.png and src/app/favicon.ico (browser
+ *      tab: the head on transparency)
+ *   -> public/icons/icon-{72..512}.png, icon-maskable-512x512.png,
+ *      apple-touch-icon.png (home screen: the head on a rainy-night tile)
  */
 import sharp from "sharp";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { MARK_VIEWBOX, markShapesMarkup } from "../src/components/mascot/mark.js";
 
 const ROOT = join(import.meta.dirname, "..");
 const SRC_DIR = join(ROOT, "assets", "mascot");
@@ -206,32 +210,136 @@ async function buildMascot() {
 
 // ─── Icons ───────────────────────────────────────────────────────────
 
-const BG_TOP = "#22324f";
-const BG_BOTTOM = "#0e1626"; // rainy-night background
+const LOCKUP = join(ROOT, "assets", "brand", "pantry-lockup.png");
+// Bitbit's head in the lockup (antennae and raindrop included), clear of the wordmark
+const HEAD_REGION = { left: 30, top: 150, width: 400, height: 440 };
+const HEAD_SIZE = 256; // bitbit-head.webp; the logo shows it at up to ~40 CSS px
+// Browser tabs draw the icon at 16pt, where the antennae and raindrop shrink
+// the face to a blob: the tab icons crop in to the face (fractions of the
+// head square: left, top, side)
+const TAB_CROP = { left: 0.115, top: 0.23, side: 0.77 };
 
-/** The mark on an optional rainy-night tile. inset and radius are fractions of size. */
-function markSvg({ size, tile = false, inset = 0, radius = 0 }) {
-  const pad = Math.round(size * inset);
-  const inner = size - pad * 2;
-  const background = tile
-    ? `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">` +
-      `<stop offset="0" stop-color="${BG_TOP}"/><stop offset="1" stop-color="${BG_BOTTOM}"/>` +
-      `</linearGradient></defs>` +
-      `<rect width="${size}" height="${size}" rx="${Math.round(size * radius)}" fill="url(#bg)"/>`
-    : "";
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-    background +
-    `<svg x="${pad}" y="${pad}" width="${inner}" height="${inner}" viewBox="${MARK_VIEWBOX}">` +
-    markShapesMarkup() +
-    `</svg></svg>`
-  );
+const CUT = 10; // colour distance from the background that still counts as background
+const SOFT = 26; // distance over which the pixels along the cut fade in
+const MIN_ALPHA = 0.15; // fainter edge pixels are dropped rather than recoloured
+
+const clamp = (v) => Math.min(255, Math.max(0, Math.round(v)));
+
+/**
+ * Cuts the head out of the lockup's dark background. Flood-fills from the
+ * region's edges through pixels close to the background colour (the median
+ * of the edges), so the fill stops at the crimson outline and the raindrop's
+ * dark blue one. The pixels on either side of the cut get alpha from their
+ * distance to the background, with the background's tint taken back out.
+ */
+async function cutOutHead() {
+  const { data, info } = await sharp(LOCKUP)
+    .extract(HEAD_REGION)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const n = w * h;
+
+  const border = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const median = (c) => {
+    const values = border.map((i) => data[i * 3 + c]).sort((a, b) => a - b);
+    return values[values.length >> 1];
+  };
+  const bg = [median(0), median(1), median(2)];
+
+  const dist = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const o = i * 3;
+    dist[i] = Math.hypot(data[o] - bg[0], data[o + 1] - bg[1], data[o + 2] - bg[2]);
+  }
+
+  const background = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+  const visit = (i) => {
+    if (!background[i] && dist[i] < CUT) {
+      background[i] = 1;
+      queue[tail++] = i;
+    }
+  };
+  for (const i of border) visit(i);
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % w;
+    if (x > 0) visit(i - 1);
+    if (x < w - 1) visit(i + 1);
+    if (i >= w) visit(i - w);
+    if (i < n - w) visit(i + w);
+  }
+
+  const out = Buffer.alloc(n * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const along =
+        (x > 0 && background[i - 1] !== background[i]) ||
+        (x < w - 1 && background[i + 1] !== background[i]) ||
+        (y > 0 && background[i - w] !== background[i]) ||
+        (y < h - 1 && background[i + w] !== background[i]);
+      let a = background[i] ? 0 : 1;
+      if (along) a = Math.min(1, Math.max(0, (dist[i] - CUT / 2) / SOFT));
+      if (a < MIN_ALPHA) a = 0;
+      const o = i * 4;
+      const s = i * 3;
+      if (a > 0) {
+        for (let c = 0; c < 3; c++) out[o + c] = clamp(bg[c] + (data[s + c] - bg[c]) / a);
+      }
+      out[o + 3] = Math.round(a * 255);
+    }
+  }
+
+  const image = { data: out, w, h };
+  const crop = squareAround(alphaBox(image), w, h, 0.02);
+  return { head: await raw(image).extract(crop).png().toBuffer(), bg, side: crop.width };
 }
 
-const png = (svg) => sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
+const TILE_TOP = "#22324f";
+const TILE_BOTTOM = "#0e1626"; // rainy night
 
-// "any" icons: rounded tile with breathing room
-const tileIcon = (size) => markSvg({ size, tile: true, inset: 0.14, radius: 0.22 });
+const tileSvg = (size, radius) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">` +
+  `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">` +
+  `<stop offset="0" stop-color="${TILE_TOP}"/><stop offset="1" stop-color="${TILE_BOTTOM}"/>` +
+  `</linearGradient></defs>` +
+  `<rect width="${size}" height="${size}" rx="${Math.round(size * radius)}" fill="url(#bg)"/></svg>`;
+
+const scaled = (head, size) =>
+  sharp(head)
+    .resize(size, size, { kernel: "lanczos3" })
+    // Small sizes lose the outline and eyes to the resize; win them back
+    .sharpen(size <= 48 ? { sigma: 0.6 } : undefined);
+
+/** The face alone, on transparency (browser tabs). */
+async function tabIcon(head, side, size) {
+  const face = await sharp(head)
+    .extract({
+      left: Math.round(side * TAB_CROP.left),
+      top: Math.round(side * TAB_CROP.top),
+      width: Math.round(side * TAB_CROP.side),
+      height: Math.round(side * TAB_CROP.side),
+    })
+    .toBuffer();
+  return scaled(face, size).png({ compressionLevel: 9 }).toBuffer();
+}
+
+/** The head on a rainy-night tile. inset and radius are fractions of size. */
+async function onTile(head, size, { inset, radius = 0 }) {
+  const pad = Math.round(size * inset);
+  const art = await scaled(head, size - pad * 2).toBuffer();
+  return sharp(Buffer.from(tileSvg(size, radius)))
+    .composite([{ input: art, left: pad, top: pad }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
 
 /** A .ico holding PNG images (ICONDIR header, one entry per image, then the PNGs). */
 function createIco(images) {
@@ -261,25 +369,34 @@ async function buildIcons() {
     console.log(`icon    ${name}`);
   };
 
-  write("favicon.svg", markSvg({ size: 64 }));
-  write("icon.svg", tileIcon(512));
+  const { head, bg, side } = await cutOutHead();
+  console.log(`icon    head cut out: ${side}px square, background rgb(${bg.join(",")})`);
 
+  // Header logo
+  await sharp(head)
+    .resize(HEAD_SIZE, HEAD_SIZE, { kernel: "lanczos3" })
+    .webp({ quality: 90, alphaQuality: 100, effort: 6 })
+    .toFile(join(OUT_DIR, "bitbit-head.webp"));
+  console.log("mascot  bitbit-head.webp");
+
+  // Browser tab
   const favicons = [];
   for (const size of [16, 32, 48]) {
-    const data = await png(markSvg({ size }));
+    const data = await tabIcon(head, side, size);
     favicons.push({ size, data });
     write(`favicon-${size}x${size}.png`, data);
   }
-  for (const size of [72, 96, 128, 144, 152, 192, 384, 512]) {
-    write(`icon-${size}x${size}.png`, await png(tileIcon(size)));
-  }
-  // Maskable: full-bleed tile, mark inside the central safe zone
-  write("icon-maskable-512x512.png", await png(markSvg({ size: 512, tile: true, inset: 0.2 })));
-  // iOS rounds the corners itself
-  write("apple-touch-icon.png", await png(markSvg({ size: 180, tile: true, inset: 0.15 })));
-
   writeFileSync(join(APP_DIR, "favicon.ico"), createIco(favicons));
   console.log("icon    src/app/favicon.ico");
+
+  // Home screen: rounded tile with breathing room
+  for (const size of [72, 96, 128, 144, 152, 192, 384, 512]) {
+    write(`icon-${size}x${size}.png`, await onTile(head, size, { inset: 0.1, radius: 0.22 }));
+  }
+  // Maskable: full-bleed tile, head inside the central safe circle
+  write("icon-maskable-512x512.png", await onTile(head, 512, { inset: 0.17 }));
+  // iOS rounds the corners itself
+  write("apple-touch-icon.png", await onTile(head, 180, { inset: 0.1 }));
 }
 
 // ─── Preview ─────────────────────────────────────────────────────────
@@ -289,12 +406,17 @@ async function writePreview(stickers) {
   const cell = 200;
   const pieces = [
     ...stickers.map((s) => s.out),
+    join(OUT_DIR, "bitbit-head.webp"),
     join(ICONS_DIR, "icon-512x512.png"),
     join(ICONS_DIR, "icon-maskable-512x512.png"),
+    join(ICONS_DIR, "apple-touch-icon.png"),
   ];
+  const tabs = [16, 32, 48].map((size) => join(ICONS_DIR, `favicon-${size}x${size}.png`));
   for (const [name, color] of [
     ["light", "#fbf7f0"],
     ["dark", "#0e1626"],
+    ["tab-white", "#ffffff"],
+    ["tab-grey", "#3c3c3c"],
   ]) {
     const composites = await Promise.all(
       pieces.map(async (file, i) => ({
@@ -303,15 +425,26 @@ async function writePreview(stickers) {
         top: 10,
       })),
     );
-    // Small favicons at real size, bottom row
-    const small = await Promise.all(
-      [16, 32, 48].map(async (size, i) => ({
-        input: await sharp(join(ICONS_DIR, `favicon-${size}x${size}.png`)).toBuffer(),
-        left: 10 + i * 70,
+    // Tab icons at real size, then at 4x with hard pixels
+    let left = 10;
+    const small = [];
+    for (const file of tabs) {
+      const { width } = await sharp(file).metadata();
+      small.push({ input: await sharp(file).toBuffer(), left, top: cell + 10 + (48 - width) });
+      left += width + 16;
+    }
+    for (const file of tabs) {
+      const { width } = await sharp(file).metadata();
+      small.push({
+        input: await sharp(file).resize(width * 4, width * 4, { kernel: "nearest" }).toBuffer(),
+        left,
         top: cell + 10,
-      })),
-    );
-    await sharp({ create: { width: pieces.length * cell, height: cell + 70, channels: 4, background: color } })
+      });
+      left += width * 4 + 16;
+    }
+    await sharp({
+      create: { width: Math.max(pieces.length * cell, left + 10), height: cell + 220, channels: 4, background: color },
+    })
       .composite([...composites, ...small])
       .png()
       .toFile(join(PREVIEW_DIR, `brand-${name}.png`));
@@ -319,6 +452,9 @@ async function writePreview(stickers) {
   }
 }
 
-const stickers = await buildMascot();
-await buildIcons();
+const wants = (flag) =>
+  (!process.argv.includes("--mascot") && !process.argv.includes("--icons")) || process.argv.includes(flag);
+
+const stickers = wants("--mascot") ? await buildMascot() : [];
+if (wants("--icons")) await buildIcons();
 if (PREVIEW_DIR) await writePreview(stickers);

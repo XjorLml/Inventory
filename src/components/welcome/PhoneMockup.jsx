@@ -1,6 +1,5 @@
 import { Bot, LayoutDashboard, Settings, ShoppingCart } from "lucide-react";
 import Logo from "@/components/brand/Logo";
-import BitbitMark from "@/components/mascot/BitbitMark";
 
 // Sample data for the preview; mirrors the real stock list (HomeClient)
 const CHIPS = [
@@ -146,7 +145,7 @@ export default function PhoneMockup() {
         <div
           className={`${NOTE} -right-4 -bottom-6 motion-safe:[animation-delay:-3s] xl:bottom-28 xl:right-auto xl:left-[calc(100%-1.25rem)]`}
         >
-          <BitbitMark size={18} />
+          <Bot size={16} className="text-primary" aria-hidden="true" />
           What can I cook tonight?
         </div>
       </div>

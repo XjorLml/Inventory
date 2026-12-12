@@ -148,7 +148,7 @@ describe('CategoriesClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Category added', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Category added');
     });
 
     it('shows error on create failure', async () => {
@@ -165,7 +165,7 @@ describe('CategoriesClient CRUD Operations', () => {
       await user.click(screen.getByRole('button', { name: 'Add Category' }));
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Operation failed', expect.anything());
+        expect(toast.error).toHaveBeenCalledWith('Operation failed');
       });
     });
   });
@@ -205,7 +205,7 @@ describe('CategoriesClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Category updated', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Category updated');
     });
   });
 
@@ -239,7 +239,7 @@ describe('CategoriesClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
-      expect(toast.success).toHaveBeenCalledWith('Category deleted', expect.anything());
+      expect(toast.success).toHaveBeenCalledWith('Category deleted');
     });
   });
 });
