@@ -11,6 +11,7 @@ import { ArrowUpDown } from "lucide-react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -115,7 +116,7 @@ export default function HomeClient({ products, categories }) {
     >
       {/* Pull-to-refresh indicator */}
       {refreshing && (
-        <div className="flex items-center justify-center py-3 text-sm text-green-600 font-medium">
+        <div className="flex items-center justify-center py-3 text-sm text-primary font-medium">
           <svg className="animate-spin h-4 w-4 mr-2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" opacity="0.3" />
             <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="4" fill="none" strokeLinecap="round" />
@@ -132,13 +133,13 @@ export default function HomeClient({ products, categories }) {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="appearance-none text-xs border rounded-lg px-2 py-1.5 pr-6 bg-white text-zinc-600 cursor-pointer"
+              className="appearance-none text-xs border rounded-lg px-2 py-1.5 pr-6 bg-card text-foreground/80 cursor-pointer"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
-            <ArrowUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400" />
+            <ArrowUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
           </div>
           <Badge variant="secondary">{products.length} items</Badge>
         </div>
@@ -157,13 +158,13 @@ export default function HomeClient({ products, categories }) {
                 whitespace-nowrap transition-colors flex items-center gap-1.5
                 ${
                   activeCategory === cat
-                    ? "bg-green-600 text-white"
-                    : "bg-white text-zinc-500 border"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card text-muted-foreground border"
                 }
               `}
             >
               {cat}
-              <span className={`text-[10px] ${activeCategory === cat ? 'text-green-200' : 'text-zinc-400'}`}>
+              <span className={`text-[10px] ${activeCategory === cat ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                 {count}
               </span>
             </button>
@@ -173,7 +174,7 @@ export default function HomeClient({ products, categories }) {
 
       {/* Empty state */}
       {sorted.length === 0 && (
-        <div className="text-center py-24 text-zinc-400">
+        <div className="text-center py-24 text-muted-foreground">
           <p className="text-5xl mb-3">📦</p>
           <p className="font-medium">No products here</p>
         </div>
@@ -186,10 +187,11 @@ export default function HomeClient({ products, categories }) {
           return (
             <div
               key={product.id}
+              data-stock={isLow ? "low" : "ok"}
               className={`
-                bg-white rounded-xl px-4 py-3 border
+                rounded-xl px-4 py-3 border
                 flex items-center justify-between
-                ${isLow ? "border-red-200 bg-red-50" : "border-transparent"}
+                ${isLow ? "border-warning/30 bg-warning-soft" : "border-transparent bg-card"}
               `}
             >
               {/* Left — name + quantity */}
@@ -197,7 +199,7 @@ export default function HomeClient({ products, categories }) {
                 <p className="font-medium text-sm">{product.name}</p>
                 <p
                   className={`text-xs font-semibold mt-0.5
-                  ${isLow ? "text-red-500" : "text-zinc-400"}`}
+                  ${isLow ? "text-warning" : "text-muted-foreground"}`}
                 >
                   {product.quantity} {product.units?.name}
                   {isLow && " · Low Stock"}
@@ -220,7 +222,7 @@ export default function HomeClient({ products, categories }) {
                     router.refresh();
                   }}
                   aria-label="Decrease quantity"
-                  className="w-8 h-8 rounded-full border flex items-center justify-center text-zinc-600 font-bold hover:bg-zinc-100"
+                  className="w-8 h-8 rounded-full border flex items-center justify-center text-foreground/80 font-bold hover:bg-muted"
                 >
                   −
                 </button>
@@ -228,7 +230,7 @@ export default function HomeClient({ products, categories }) {
                 <button
                   onClick={() => openAdjust(product)}
                   aria-label="Increase quantity"
-                  className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center font-bold hover:bg-green-700"
+                  className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold hover:bg-primary/90"
                 >
                   +
                 </button>
@@ -241,10 +243,10 @@ export default function HomeClient({ products, categories }) {
       {/* Adjust Quantity Dialog */}
       {adjusting && (
         <Dialog open={!!adjusting} onOpenChange={() => setAdjusting(null)}>
-          <DialogContent className="max-w-sm mx-auto rounded-2xl">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Adjust Quantity</DialogTitle>
-              <p className="text-sm text-zinc-500">{adjusting.name}</p>
+              <DialogDescription>{adjusting.name}</DialogDescription>
             </DialogHeader>
 
             <div className="flex flex-col items-center gap-4 py-2">
@@ -254,14 +256,14 @@ export default function HomeClient({ products, categories }) {
                   onClick={() => setNewQty((q) => Math.max(0, Number(q) - 1))}
                   aria-label="Decrease quantity"
                   className="w-10 h-10 rounded-full border-2 flex items-center
-                             justify-center text-xl font-bold hover:bg-zinc-100"
+                             justify-center text-xl font-bold hover:bg-muted"
                 >
                   −
                 </button>
 
                 <div className="text-center">
-                  <p className="text-4xl font-bold">{newQty}</p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-4xl font-bold tabular-nums">{newQty}</p>
+                  <p className="text-xs text-muted-foreground">
                     {adjusting.units?.name}
                   </p>
                 </div>
@@ -270,7 +272,7 @@ export default function HomeClient({ products, categories }) {
                   onClick={() => setNewQty((q) => Number(q) + 1)}
                   aria-label="Increase quantity"
                   className="w-10 h-10 rounded-full border-2 flex items-center
-                             justify-center text-xl font-bold hover:bg-zinc-100"
+                             justify-center text-xl font-bold hover:bg-muted"
                 >
                   +
                 </button>
@@ -286,7 +288,7 @@ export default function HomeClient({ products, categories }) {
 
               <Button
                 onClick={handleSaveQty}
-                className="w-full bg-green-600 hover:bg-green-700"
+                className="w-full"
               >
                 Done
               </Button>

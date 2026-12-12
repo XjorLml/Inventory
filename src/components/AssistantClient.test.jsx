@@ -153,7 +153,7 @@ describe('AssistantClient', () => {
       await user.type(screen.getByLabelText(/ask the ai assistant/i), 'Hi{enter}');
 
       const errorBubble = await screen.findByText(/quota is used up/i);
-      expect(errorBubble.className).toMatch(/red/);
+      expect(errorBubble.className).toMatch(/danger/);
     });
   });
 
@@ -170,6 +170,23 @@ describe('AssistantClient', () => {
 
       expect(screen.getByText(/Your inventory assistant/i)).toBeInTheDocument();
       expect(screen.queryByText('reply')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Initial messages', () => {
+    it('starts with the given conversation instead of the empty state', () => {
+      render(
+        <AssistantClient
+          initialMessages={[
+            { role: 'user', content: 'How much rice?' },
+            { role: 'assistant', content: 'You have 12 kg.' },
+          ]}
+        />,
+      );
+
+      expect(screen.getByText('How much rice?')).toBeInTheDocument();
+      expect(screen.getByText('You have 12 kg.')).toBeInTheDocument();
+      expect(screen.queryByText(/Your inventory assistant/i)).not.toBeInTheDocument();
     });
   });
 });

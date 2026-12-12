@@ -34,8 +34,8 @@ const SUGGESTIONS = [
 
 const SCROLL_THRESHOLD = 80;
 
-export default function AssistantClient() {
-  const [messages, setMessages] = useState([]);
+export default function AssistantClient({ initialMessages = [] } = {}) {
+  const [messages, setMessages] = useState(initialMessages);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [nearBottom, setNearBottom] = useState(true);
@@ -164,13 +164,13 @@ export default function AssistantClient() {
   return (
     <div className="flex flex-col h-[calc(100dvh-9rem)]">
       {/* Chat header */}
-      <div className="flex items-center gap-3 bg-white border rounded-xl px-3 py-2.5 mb-3 shrink-0">
-        <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-          <Bot className="w-5 h-5 text-green-600" />
+      <div className="flex items-center gap-3 bg-card border rounded-xl px-3 py-2.5 mb-3 shrink-0">
+        <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <Bot className="w-5 h-5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm leading-tight">Assistant</p>
-          <p className="text-xs text-zinc-400 truncate">
+          <p className="text-xs text-muted-foreground truncate">
             Knows your inventory — cooking, buying & restocking
           </p>
         </div>
@@ -201,11 +201,11 @@ export default function AssistantClient() {
           {!hasMessages ? (
             /* Empty state */
             <div className="flex-1 flex flex-col items-center justify-center text-center px-2">
-              <div className="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center mb-4">
-                <Bot className="w-7 h-7 text-green-600" />
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+                <Bot className="w-7 h-7 text-primary" />
               </div>
               <h3 className="font-bold">Your inventory assistant</h3>
-              <p className="text-sm text-zinc-400 mt-1 mb-6 max-w-[16rem]">
+              <p className="text-sm text-muted-foreground mt-1 mb-6 max-w-[16rem]">
                 Ask about meals you can make, what to buy next, or what needs restocking.
               </p>
               <div className="grid gap-2 w-full max-w-xs">
@@ -213,11 +213,11 @@ export default function AssistantClient() {
                   <button
                     key={label}
                     onClick={() => send(prompt)}
-                    className="flex items-center gap-3 bg-white border rounded-xl px-4 py-3 text-left
-                               hover:border-green-400 hover:bg-green-50/50 transition-colors
-                               focus-visible:outline-none focus-visible:border-green-500"
+                    className="flex items-center gap-3 bg-card border rounded-xl px-4 py-3 text-left
+                               hover:border-primary/40 hover:bg-primary/5 transition-colors
+                               focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
                   >
-                    <Icon className="w-4 h-4 text-green-600 shrink-0" />
+                    <Icon className="w-4 h-4 text-primary shrink-0" />
                     <span className="text-sm font-medium">{label}</span>
                   </button>
                 ))}
@@ -232,11 +232,11 @@ export default function AssistantClient() {
                   key={i}
                   className={
                     m.role === "user"
-                      ? "self-end max-w-[85%] bg-green-600 text-white rounded-2xl rounded-br-md px-3.5 py-2 text-sm whitespace-pre-wrap animate-in fade-in slide-in-from-bottom-1 duration-200"
+                      ? "self-end max-w-[85%] bg-primary text-primary-foreground rounded-2xl rounded-br-md px-3.5 py-2 text-sm whitespace-pre-wrap animate-in fade-in slide-in-from-bottom-1 duration-200"
                       : `self-start max-w-[85%] rounded-2xl rounded-bl-md px-3.5 py-2 text-sm whitespace-pre-wrap animate-in fade-in slide-in-from-bottom-1 duration-200 ${
                           m.error
-                            ? "bg-red-50 border border-red-200 text-red-700"
-                            : "bg-white border"
+                            ? "bg-danger-soft border border-danger/30 text-danger"
+                            : "bg-card border"
                         }`
                   }
                 >
@@ -253,8 +253,8 @@ export default function AssistantClient() {
           <button
             onClick={scrollToBottom}
             aria-label="Scroll to latest message"
-            className="absolute bottom-3 right-2 w-8 h-8 rounded-full bg-white border shadow-md
-                       flex items-center justify-center text-zinc-500 hover:text-zinc-700
+            className="absolute bottom-3 right-2 w-8 h-8 rounded-full bg-card border shadow-md
+                       flex items-center justify-center text-muted-foreground hover:text-foreground
                        transition-colors animate-in fade-in zoom-in duration-150"
           >
             <ArrowDown className="w-4 h-4" />
@@ -268,7 +268,7 @@ export default function AssistantClient() {
           e.preventDefault();
           send();
         }}
-        className="shrink-0 mt-3 flex items-end gap-2 bg-white border rounded-2xl p-1.5 shadow-sm
+        className="shrink-0 mt-3 flex items-end gap-2 bg-card border rounded-2xl p-1.5 shadow-sm
                    focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-colors"
       >
         <Textarea
@@ -320,7 +320,7 @@ function TypingDots() {
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
-          className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce"
+          className="w-1.5 h-1.5 bg-muted-foreground rounded-full animate-bounce"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}

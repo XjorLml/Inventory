@@ -39,12 +39,12 @@ export default function ShoppingListClient({ products }) {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold">Shopping List</h2>
-        <Badge variant="destructive">{products.length} items</Badge>
+        <Badge variant="warning">{products.length} items</Badge>
       </div>
 
       {/* All stocked */}
       {products.length === 0 && (
-        <div className="text-center py-24 text-zinc-400">
+        <div className="text-center py-24 text-muted-foreground">
           <p className="text-5xl mb-3">✅</p>
           <p className="font-medium">All stocked up!</p>
           <p className="text-sm mt-1">Nothing needs restocking</p>
@@ -56,21 +56,21 @@ export default function ShoppingListClient({ products }) {
         {products.map(product => (
           <div
             key={product.id}
-            className="bg-white rounded-xl border border-zinc-100 px-4 py-3"
+            className="bg-card rounded-xl border border-border px-4 py-3"
           >
             {/* Top row */}
             <div className="flex items-start justify-between mb-2">
               <div>
                 <p className="font-semibold text-sm">{product.name}</p>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-muted-foreground">
                   {product.categories?.name}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-bold text-red-500">
+                <p className="text-xs font-bold text-warning tabular-nums">
                   {product.quantity} {product.units?.name}
                 </p>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-muted-foreground">
                   Current
                 </p>
               </div>
@@ -88,7 +88,6 @@ export default function ShoppingListClient({ products }) {
                 />
                 <Button
                   size="sm"
-                  className="bg-green-600 hover:bg-green-700"
                   onClick={() => handleRestock(product)}
                 >
                   Update
@@ -97,9 +96,9 @@ export default function ShoppingListClient({ products }) {
             ) : (
               <button
                 onClick={() => { setRestocking(product); setQty('') }}
-                className="w-full text-xs border border-zinc-200
-                           text-zinc-600 rounded-lg py-2 font-medium
-                           hover:bg-zinc-50 transition-colors mt-1"
+                className="w-full text-xs border border-border
+                           text-foreground/80 rounded-lg py-2 font-medium
+                           hover:bg-muted transition-colors mt-1"
               >
                 Restock to how many?
               </button>

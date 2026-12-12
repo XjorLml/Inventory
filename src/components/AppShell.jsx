@@ -15,7 +15,7 @@ export default function AppShell({ children }) {
   return (
     <>
       {/* Top header */}
-      <header className="bg-white border-b px-4 py-3 sticky top-0 z-40">
+      <header className="sticky top-0 z-40 border-b bg-card/95 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur supports-[backdrop-filter]:bg-card/85">
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <h1 className="text-lg font-bold">📦 Inventory</h1>
           <UserButton />

@@ -18,6 +18,7 @@ export default function CategoriesClient({ categories }) {
   const {
     formOpen,
     editing,
+    deleteOpen,
     deleteTarget,
     openAdd,
     openEdit,
@@ -87,7 +88,7 @@ export default function CategoriesClient({ categories }) {
 
       {/* Empty state */}
       {categories.length === 0 && (
-        <div className="text-center py-24 text-zinc-400">
+        <div className="text-center py-24 text-muted-foreground">
           <p className="text-5xl mb-3">🏷️</p>
           <p className="font-medium">No categories yet</p>
           <p className="text-sm mt-1">Tap + to add one</p>
@@ -99,7 +100,7 @@ export default function CategoriesClient({ categories }) {
         {categories.map((category) => (
           <div
             key={category.id}
-            className="bg-white rounded-xl border border-transparent px-4 py-3 flex items-center justify-between"
+            className="bg-card rounded-xl border border-transparent px-4 py-3 flex items-center justify-between"
           >
             <div className="flex items-center gap-2">
               <span className="text-lg">🏷️</span>
@@ -133,7 +134,7 @@ export default function CategoriesClient({ categories }) {
           setName("");
           openAdd();
         }}
-        className="fixed bottom-20 right-4 w-14 h-14 bg-black text-white rounded-full text-2xl shadow-lg flex items-center justify-center z-50"
+        className="fixed bottom-20 right-4 w-14 h-14 bg-primary text-primary-foreground rounded-full text-2xl shadow-lg flex items-center justify-center z-50"
       >
         +
       </button>
@@ -149,12 +150,11 @@ export default function CategoriesClient({ categories }) {
           placeholder="Category name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
         />
       </FormDialog>
 
       <ConfirmDialog
-        open={!!deleteTarget}
+        open={deleteOpen}
         onOpenChange={closeDelete}
         title="Delete Category"
         description={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}

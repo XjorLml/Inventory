@@ -262,20 +262,24 @@ describe('HomeClient CRUD Operations', () => {
   });
 
   describe('Low Stock Highlighting', () => {
-    it('applies red styling for low stock items', () => {
+    it('marks low stock items and applies warning styling', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      const sugarRow = screen.getByText('Sugar').closest('[class*="bg-red-50"]');
-      expect(sugarRow).toHaveClass('border-red-200');
-      expect(sugarRow).toHaveClass('bg-red-50');
+      const sugarRow = screen.getByText('Sugar').closest('[data-stock]');
+      expect(sugarRow).toHaveAttribute('data-stock', 'low');
+      expect(sugarRow).toHaveClass('bg-warning-soft');
+      expect(sugarRow).toHaveClass('border-warning/30');
+      expect(sugarRow).not.toHaveClass('bg-card');
     });
 
     it('applies normal styling for well-stocked items', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      const riceRow = screen.getByText('Rice').closest('[class*="rounded-xl"]');
+      const riceRow = screen.getByText('Rice').closest('[data-stock]');
+      expect(riceRow).toHaveAttribute('data-stock', 'ok');
+      expect(riceRow).toHaveClass('bg-card');
       expect(riceRow).toHaveClass('border-transparent');
-      expect(riceRow).not.toHaveClass('bg-red-50');
+      expect(riceRow).not.toHaveClass('bg-warning-soft');
     });
   });
 });

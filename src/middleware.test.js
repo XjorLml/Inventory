@@ -52,4 +52,31 @@ describe("middleware", () => {
     const res = await visit("/login", signedIn);
     expect(res.headers.get("location")).toBe(`${ORIGIN}/`);
   });
+
+  describe("dev design preview", () => {
+    const originalEnv = process.env.NODE_ENV;
+    afterEach(() => {
+      process.env.NODE_ENV = originalEnv;
+    });
+
+    it("lets signed-out visitors see /dev/preview outside production", async () => {
+      process.env.NODE_ENV = "development";
+      expect(await visit("/dev/preview")).toBe(passThrough);
+    });
+
+    it("protects /dev/preview like any other page in production", async () => {
+      process.env.NODE_ENV = "production";
+      const res = await visit("/dev/preview");
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe(
+        `${ORIGIN}/login?redirect=%2Fdev%2Fpreview`,
+      );
+    });
+
+    it("does not open up other paths that merely start with /dev", async () => {
+      process.env.NODE_ENV = "development";
+      const res = await visit("/devices");
+      expect(res.status).toBe(302);
+    });
+  });
 });

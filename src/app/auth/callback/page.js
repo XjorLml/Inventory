@@ -29,14 +29,14 @@ function CallbackHandler() {
   }, [searchParams]);
 
   return (
-    <p className="text-zinc-500 text-sm">Signing you in...</p>
+    <p className="text-muted-foreground text-sm">Signing you in...</p>
   );
 }
 
 export default function AuthCallbackPage() {
   return (
     <div className="flex items-center justify-center min-h-[50vh]">
-      <Suspense fallback={<p className="text-zinc-500 text-sm">Loading...</p>}>
+      <Suspense fallback={<p className="text-muted-foreground text-sm">Loading...</p>}>
         <CallbackHandler />
       </Suspense>
     </div>

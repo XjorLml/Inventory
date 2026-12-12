@@ -25,24 +25,30 @@ export default function BottomNav() {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t z-50">
-      <div className="flex items-center justify-around px-2 py-2">
+    <nav
+      aria-label="Main"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-raised backdrop-blur supports-[backdrop-filter]:bg-card/85"
+    >
+      <div className="mx-auto flex max-w-lg items-center justify-around px-2 py-1.5">
         {links.map(link => {
           const active = isActive(link.href)
           return (
             <Link
               key={link.href}
               href={link.href}
+              aria-current={active ? 'page' : undefined}
               data-active={active}
               className={`
-                flex flex-col items-center gap-1 px-6 py-1 rounded-lg
-                text-xs font-medium transition-colors
-                ${active ? 'text-green-600' : 'text-zinc-400'}
+                flex min-h-11 min-w-16 flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1
+                text-xs transition-colors duration-200
+                focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50
+                ${active ? 'font-semibold text-primary' : 'font-medium text-muted-foreground hover:text-foreground'}
               `}
             >
               <link.Icon
-                size={22}
-                strokeWidth={active ? 2.5 : 1.5}
+                size={24}
+                strokeWidth={active ? 2.5 : 2}
+                aria-hidden="true"
               />
               <span>{link.label}</span>
             </Link>

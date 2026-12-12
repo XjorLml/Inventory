@@ -1,9 +1,13 @@
 import { useState } from "react";
 
+// Open/closed is tracked separately from the item being edited or deleted.
+// Closing keeps the item until the next open, so the dialog's text doesn't
+// change (to "Add…" or `delete "undefined"`) during its closing animation.
 export function useDialogState() {
   const [formOpen, setFormOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const openAdd = () => {
     setEditing(null);
@@ -15,18 +19,19 @@ export function useDialogState() {
     setFormOpen(true);
   };
 
-  const openDelete = (item) => setDeleteTarget(item);
-
-  const closeForm = () => {
-    setFormOpen(false);
-    setEditing(null);
+  const openDelete = (item) => {
+    setDeleteTarget(item);
+    setDeleteOpen(true);
   };
 
-  const closeDelete = () => setDeleteTarget(null);
+  const closeForm = () => setFormOpen(false);
+
+  const closeDelete = () => setDeleteOpen(false);
 
   return {
     formOpen,
     editing,
+    deleteOpen,
     deleteTarget,
     openAdd,
     openEdit,

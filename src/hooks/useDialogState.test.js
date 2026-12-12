@@ -17,6 +17,11 @@ describe('useDialogState', () => {
       const { result } = renderHook(() => useDialogState());
       expect(result.current.deleteTarget).toBeNull();
     });
+
+    it('should initialize with deleteOpen as false', () => {
+      const { result } = renderHook(() => useDialogState());
+      expect(result.current.deleteOpen).toBe(false);
+    });
   });
 
   describe('openAdd', () => {
@@ -67,7 +72,7 @@ describe('useDialogState', () => {
   });
 
   describe('openDelete', () => {
-    it('should set deleteTarget to the provided item', () => {
+    it('should set deleteTarget to the provided item and open the dialog', () => {
       const { result } = renderHook(() => useDialogState());
       const mockItem = { id: 1, name: 'Test' };
 
@@ -75,6 +80,7 @@ describe('useDialogState', () => {
         result.current.openDelete(mockItem);
       });
       expect(result.current.deleteTarget).toEqual(mockItem);
+      expect(result.current.deleteOpen).toBe(true);
     });
 
     it('should not affect formOpen or editing states', () => {
@@ -110,7 +116,7 @@ describe('useDialogState', () => {
       expect(result.current.formOpen).toBe(false);
     });
 
-    it('should clear editing item when closing form', () => {
+    it('keeps the editing item while the form closes, so its title does not flash', () => {
       const { result } = renderHook(() => useDialogState());
       const mockItem = { id: 1, name: 'Test' };
 
@@ -122,7 +128,24 @@ describe('useDialogState', () => {
       act(() => {
         result.current.closeForm();
       });
+      expect(result.current.formOpen).toBe(false);
+      expect(result.current.editing).toEqual(mockItem);
+    });
+
+    it('clears the old editing item on the next openAdd', () => {
+      const { result } = renderHook(() => useDialogState());
+
+      act(() => {
+        result.current.openEdit({ id: 1, name: 'Test' });
+      });
+      act(() => {
+        result.current.closeForm();
+      });
+      act(() => {
+        result.current.openAdd();
+      });
       expect(result.current.editing).toBeNull();
+      expect(result.current.formOpen).toBe(true);
     });
 
     it('should not affect deleteTarget state', () => {
@@ -142,19 +165,31 @@ describe('useDialogState', () => {
   });
 
   describe('closeDelete', () => {
-    it('should set deleteTarget to null', () => {
+    it('should set deleteOpen to false', () => {
+      const { result } = renderHook(() => useDialogState());
+
+      act(() => {
+        result.current.openDelete({ id: 1, name: 'Test' });
+      });
+      expect(result.current.deleteOpen).toBe(true);
+
+      act(() => {
+        result.current.closeDelete();
+      });
+      expect(result.current.deleteOpen).toBe(false);
+    });
+
+    it('keeps deleteTarget while the dialog closes, so it never reads "undefined"', () => {
       const { result } = renderHook(() => useDialogState());
       const mockItem = { id: 1, name: 'Test' };
 
       act(() => {
         result.current.openDelete(mockItem);
       });
-      expect(result.current.deleteTarget).toEqual(mockItem);
-
       act(() => {
         result.current.closeDelete();
       });
-      expect(result.current.deleteTarget).toBeNull();
+      expect(result.current.deleteTarget).toEqual(mockItem);
     });
 
     it('should not affect formOpen state', () => {
@@ -215,7 +250,8 @@ describe('useDialogState', () => {
       act(() => {
         result.current.closeDelete();
       });
-      expect(result.current.deleteTarget).toBeNull();
+      expect(result.current.deleteOpen).toBe(false);
+      expect(result.current.deleteTarget).toEqual(item2);
     });
   });
 });

@@ -46,6 +46,7 @@ export default function ProductsClient({ products, categories, units }) {
   const {
     formOpen,
     editing,
+    deleteOpen,
     deleteTarget,
     openAdd,
     openEdit,
@@ -213,13 +214,13 @@ export default function ProductsClient({ products, categories, units }) {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
-              className="appearance-none text-xs border rounded-lg px-2 py-1.5 pr-6 bg-white text-zinc-600 cursor-pointer"
+              className="appearance-none text-xs border rounded-lg px-2 py-1.5 pr-6 bg-card text-foreground/80 cursor-pointer"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
-            <ArrowUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400" />
+            <ArrowUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
           </div>
           <Badge variant="secondary">{products.length} items</Badge>
         </div>
@@ -227,7 +228,7 @@ export default function ProductsClient({ products, categories, units }) {
 
       {/* Search */}
       <div className="relative mb-4">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <Input
           placeholder="Search products…"
           value={search}
@@ -238,7 +239,7 @@ export default function ProductsClient({ products, categories, units }) {
 
       {/* Empty State */}
       {displayed.length === 0 && (
-        <div className="text-center py-24 text-zinc-400">
+        <div className="text-center py-24 text-muted-foreground">
           <p className="text-5xl mb-3">🗂️</p>
           <p className="font-medium">{products.length === 0 ? "No products yet" : "No products match your search"}</p>
           <p className="text-sm mt-1">{products.length === 0 ? "Tap + to add your first product" : "Try a different search term"}</p>
@@ -253,9 +254,10 @@ export default function ProductsClient({ products, categories, units }) {
           return (
             <div
               key={product.id}
+              data-stock={isLow ? "low" : "ok"}
               className={[
-                "bg-white rounded-xl border px-4 py-3",
-                isLow ? "border-red-200 bg-red-50" : "border-transparent",
+                "rounded-xl border px-4 py-3",
+                isLow ? "border-warning/30 bg-warning-soft" : "border-transparent bg-card",
               ].join(" ")}
             >
               <div className="flex items-start justify-between mb-1">
@@ -264,7 +266,7 @@ export default function ProductsClient({ products, categories, units }) {
                 </div>
 
                 {isLow ? (
-                  <Badge variant="destructive" className="text-xs">
+                  <Badge variant="warning" className="text-xs">
                     Low Stock
                   </Badge>
                 ) : (
@@ -274,7 +276,7 @@ export default function ProductsClient({ products, categories, units }) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-zinc-500 mb-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
                 <span>🏷️ {product.categories?.name ?? "—"}</span>
 
                 <span>·</span>
@@ -317,7 +319,7 @@ export default function ProductsClient({ products, categories, units }) {
         onClick={openAdd}
         className={[
           "fixed bottom-20 right-4 w-14 h-14",
-          "bg-black text-white rounded-full text-2xl",
+          "bg-primary text-primary-foreground rounded-full text-2xl",
           "shadow-lg flex items-center justify-center",
         ].join(" ")}
       >
@@ -344,7 +346,7 @@ export default function ProductsClient({ products, categories, units }) {
           name="category_id"
           value={form.category_id}
           onChange={handleChange}
-          className="border rounded-lg px-3 py-2 text-sm bg-white"
+          className="border rounded-lg px-3 py-2 text-sm bg-card"
         >
           <option value="">Select category</option>
 
@@ -360,7 +362,7 @@ export default function ProductsClient({ products, categories, units }) {
           name="unit_id"
           value={form.unit_id}
           onChange={handleChange}
-          className="border rounded-lg px-3 py-2 text-sm bg-white"
+          className="border rounded-lg px-3 py-2 text-sm bg-card"
         >
           <option value="">Select unit</option>
 
@@ -373,7 +375,7 @@ export default function ProductsClient({ products, categories, units }) {
 
         {/* Quantity */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-zinc-500">Quantity</label>
+          <label className="text-xs font-medium text-muted-foreground">Quantity</label>
 
           <Input
             placeholder="Quantity"
@@ -387,7 +389,7 @@ export default function ProductsClient({ products, categories, units }) {
 
         {/* Low Stock */}
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-zinc-500">
+          <label className="text-xs font-medium text-muted-foreground">
             Low Stock Threshold
           </label>
 
@@ -404,7 +406,7 @@ export default function ProductsClient({ products, categories, units }) {
 
       {/* Delete Dialog */}
       <ConfirmDialog
-        open={!!deleteTarget}
+        open={deleteOpen}
         onOpenChange={closeDelete}
         title="Delete Product"
         description={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}

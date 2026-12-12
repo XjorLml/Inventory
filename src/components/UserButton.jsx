@@ -32,12 +32,12 @@ export default function UserButton() {
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className="text-xs text-zinc-500 hidden sm:inline truncate max-w-24">
+        <span className="text-xs text-muted-foreground hidden sm:inline truncate max-w-24">
           {name}
         </span>
         <button
           onClick={() => setOpen(true)}
-          className="flex items-center gap-1.5 rounded-lg hover:bg-zinc-100 transition-colors px-1.5 py-1"
+          className="flex items-center gap-1.5 rounded-lg hover:bg-muted transition-colors px-1.5 py-1"
           title="Sign out"
         >
           {avatar ? (
@@ -48,11 +48,11 @@ export default function UserButton() {
               className="w-7 h-7 rounded-full"
             />
           ) : (
-            <div className="w-7 h-7 rounded-full bg-green-100 flex items-center justify-center text-xs font-medium text-green-700">
+            <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary">
               {(name || "U")[0].toUpperCase()}
             </div>
           )}
-          <LogOut className="w-3.5 h-3.5 text-zinc-400" />
+          <LogOut className="w-3.5 h-3.5 text-muted-foreground" />
         </button>
       </div>
 

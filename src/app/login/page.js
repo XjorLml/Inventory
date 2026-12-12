@@ -8,7 +8,7 @@ export default function LoginPage() {
     <div className="flex flex-col items-center justify-center min-h-[70vh] gap-6">
       <div className="text-center space-y-2">
         <h1 className="text-2xl font-bold">Welcome</h1>
-        <p className="text-zinc-500 text-sm">
+        <p className="text-muted-foreground text-sm">
           Sign in to manage your inventory
         </p>
       </div>
