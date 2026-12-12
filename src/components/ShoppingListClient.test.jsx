@@ -14,8 +14,13 @@ jest.mock('next/navigation', () => ({
   })),
 }));
 
+jest.mock('@/lib/notify', () => ({
+  notify: { success: jest.fn(), warning: jest.fn(), error: jest.fn(), info: jest.fn() },
+}));
+
 import { createSupabaseClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
+import { notify } from '@/lib/notify';
 
 describe('ShoppingListClient CRUD Operations', () => {
   const mockSupabase = {
@@ -61,7 +66,7 @@ describe('ShoppingListClient CRUD Operations', () => {
       render(<ShoppingListClient products={[]} />);
 
       expect(screen.getByText('All stocked up!')).toBeInTheDocument();
-      expect(screen.getByText('Nothing needs restocking')).toBeInTheDocument();
+      expect(screen.getByText('Nothing needs restocking right now.')).toBeInTheDocument();
     });
 
     it('displays item count in badge', () => {
@@ -122,7 +127,42 @@ describe('ShoppingListClient CRUD Operations', () => {
         });
       });
 
+      // Ticked off straight away; the list refreshes once the row has gone
+      expect(notify.success).toHaveBeenCalledWith('Rice restocked');
+      expect(screen.getByText('Rice').closest('li')).toHaveAttribute('data-state', 'checked-off');
+      expect(screen.getByText('Restocked')).toBeInTheDocument();
+      await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalled());
+    });
+
+    it('keeps an item that is still at or below its minimum, with a warning', async () => {
+      const user = userEvent.setup();
+      mockSupabase.from.mockReturnValue({
+        update: jest.fn(() => ({ eq: jest.fn(() => Promise.resolve({ error: null })) })),
+      });
+
+      render(
+        <ShoppingListClient
+          products={[{ ...sampleProducts[0], low_stock_threshold: 10 }]}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Restock to how many?' }));
+      await user.type(screen.getByPlaceholderText('Add quantity'), '2'); // 5 + 2 = 7
+      await user.click(screen.getByRole('button', { name: 'Update' }));
+
+      await waitFor(() => expect(notify.warning).toHaveBeenCalledWith('Rice is still low'));
+      expect(notify.success).not.toHaveBeenCalled();
+      expect(screen.getByText('Rice').closest('li')).not.toHaveAttribute('data-state');
       expect(mockRouter.refresh).toHaveBeenCalled();
+    });
+
+    it('labels the restock input with what it asks for', async () => {
+      const user = userEvent.setup();
+      render(<ShoppingListClient products={sampleProducts} />);
+
+      await user.click(screen.getAllByRole('button', { name: 'Restock to how many?' })[0]);
+      expect(screen.getByLabelText('How many kg did you buy?')).toHaveFocus();
+      expect(screen.getByText('Adds to the 5 kg you have.')).toBeInTheDocument();
     });
 
     it('restocks product from zero correctly', async () => {
@@ -151,7 +191,6 @@ describe('ShoppingListClient CRUD Operations', () => {
 
     it('handles update failure', async () => {
       const user = userEvent.setup();
-      // Since we don't have toast mock here, we just ensure error doesn't crash
       const mockUpdate = jest.fn(() => ({
         eq: jest.fn(() => Promise.resolve({ error: { message: 'Failed' } }))
       }));
@@ -165,12 +204,15 @@ describe('ShoppingListClient CRUD Operations', () => {
       await user.type(screen.getByPlaceholderText('Add quantity'), '10');
       await user.click(screen.getByText('Update'));
 
-      // The component does not show an error toast in this code? Actually it doesn't handle errors explicitly.
-      // It just does: await supabase.update... then setRestocking(null) and setQty('')
-      // No error handling in ShoppingListClient, so we just verify it doesn't crash
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalled();
       });
+      await waitFor(() =>
+        expect(notify.error).toHaveBeenCalledWith('Failed to restock. Please try again.'),
+      );
+      // The form stays open so the amount can be fixed and sent again
+      expect(screen.getByPlaceholderText('Add quantity')).toHaveValue(10);
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
     });
   });
 });

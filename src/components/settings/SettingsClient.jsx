@@ -1,78 +1,132 @@
 'use client'
 
 import { useState } from 'react'
-import { Bug } from 'lucide-react'
+import { Bug, ChevronDown, Package, Ruler, Tag } from 'lucide-react'
 import ProductsClient from './ProductsClient'
 import CategoriesClient from './CategoriesClient'
 import UnitsClient from './UnitsClient'
 import ReportBugForm from '@/components/qa/ReportBugForm'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import PageHeader from '@/components/patterns/PageHeader'
+import { SegmentedControl, tabPanelProps } from '@/components/ui/segmented-control'
 
-const tabs = ['Products', 'Categories', 'Units', 'QA']
+export const SETTINGS_TABS = [
+  { value: 'products', label: 'Products', icon: Package },
+  { value: 'categories', label: 'Categories', icon: Tag },
+  { value: 'units', label: 'Units', icon: Ruler },
+]
+const DEFAULT_TAB = SETTINGS_TABS[0].value
+const MANAGE_ID = 'settings-manage'
 
-export default function SettingsClient({ products, categories, units }) {
-  const [activeTab, setActiveTab] = useState('Products')
+/** The tab named in ?tab=, or the first one when it names no tab. */
+export function resolveSettingsTab(tab) {
+  return SETTINGS_TABS.some((t) => t.value === tab) ? tab : DEFAULT_TAB
+}
+
+function Section({ id, title, description, children }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="text-xl font-semibold">
+        {title}
+      </h2>
+      {description && (
+        <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+      )}
+      <div className="mt-3">{children}</div>
+    </section>
+  )
+}
+
+export default function SettingsClient({ products, categories, units, initialTab }) {
+  const [tab, setTab] = useState(() => resolveSettingsTab(initialTab))
+
+  // Keep ?tab= in step, so a refresh or a shared link opens the same tab
+  const changeTab = (value) => {
+    setTab(value)
+    const params = new URLSearchParams(window.location.search)
+    if (value === DEFAULT_TAB) params.delete('tab')
+    else params.set('tab', value)
+    const query = params.toString()
+    window.history.replaceState(null, '', query ? `?${query}` : window.location.pathname)
+  }
+
+  // Under the Settings h1 and the "Manage pantry" h2, their titles are h3
+  const panels = {
+    products: (
+      <ProductsClient titleAs="h3" products={products} categories={categories} units={units} />
+    ),
+    categories: <CategoriesClient titleAs="h3" categories={categories} />,
+    units: <UnitsClient titleAs="h3" units={units} />,
+  }
 
   return (
     <div>
       <PageHeader title="Settings" />
 
-      {/* Appearance */}
-      <section
-        aria-labelledby="appearance-heading"
-        className="mb-6 rounded-card border bg-card p-4 shadow-card"
-      >
-        <h2 id="appearance-heading" className="text-base font-semibold">
-          Appearance
-        </h2>
-        <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
-          Choose light, dark, or match your device.
-        </p>
-        <ThemeToggle />
-      </section>
+      <div className="flex flex-col gap-8">
+        <Section
+          id="settings-appearance"
+          title="Appearance"
+          description="Choose light, dark, or match your device."
+        >
+          <ThemeToggle />
+        </Section>
 
-      {/* Tab switcher */}
-      <div className="flex gap-2 mb-6">
-        {tabs.map(tab => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={`
-              flex-1 py-2 rounded-lg text-sm font-medium transition-colors
-              ${activeTab === tab
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-card text-muted-foreground border'
-              }
-            `}
-          >
-            {tab}
-          </button>
-        ))}
+        <Section
+          id="settings-manage-heading"
+          title="Manage pantry"
+          description="Your products, and the categories and units they use."
+        >
+          <SegmentedControl
+            variant="tabs"
+            idBase={MANAGE_ID}
+            label="Manage pantry"
+            options={SETTINGS_TABS}
+            value={tab}
+            onChange={changeTab}
+            className="mb-5"
+          />
+          {/* Every panel stays mounted (hidden when inactive), so each keeps
+              its search and sort, and every tab's aria-controls has a target */}
+          {SETTINGS_TABS.map(({ value }) => (
+            <div
+              key={value}
+              {...tabPanelProps(MANAGE_ID, value)}
+              hidden={value !== tab}
+              className="rounded-card outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+            >
+              {panels[value]}
+            </div>
+          ))}
+        </Section>
+
+        <Section id="settings-help" title="Help">
+          <details className="group rounded-card border bg-card shadow-card">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rain-soft text-rain">
+                <Bug size={20} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">Report a problem</span>
+                <span className="block text-sm text-muted-foreground">
+                  Sends a bug report to GitHub Issues.
+                </span>
+              </span>
+              <ChevronDown
+                size={20}
+                aria-hidden="true"
+                className="shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"
+              />
+            </summary>
+            <div className="border-t p-4">
+              <ReportBugForm />
+            </div>
+          </details>
+        </Section>
       </div>
 
-      {/* Tab content */}
-      {/* Embedded under the Settings h1, so their titles are h2 */}
-      {activeTab === 'Products'   && <ProductsClient   titleAs="h2" products={products}   categories={categories} units={units} />}
-      {activeTab === 'Categories' && <CategoriesClient titleAs="h2" categories={categories} />}
-      {activeTab === 'Units'      && <UnitsClient      titleAs="h2" units={units} />}
-      {activeTab === 'QA' && (
-        <div>
-          <div className="bg-card border rounded-xl p-4 mb-4 flex items-start gap-3">
-            <div className="w-8 h-8 bg-danger-soft rounded-lg flex items-center justify-center shrink-0">
-              <Bug className="w-4 h-4 text-danger" />
-            </div>
-            <div>
-              <p className="font-semibold text-sm">Found something broken?</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                File a bug report — it goes straight to GitHub Issues with automatic dedup.
-              </p>
-            </div>
-          </div>
-
-          <ReportBugForm />
-        </div>
-      )}
+      {/* Room for the tab's floating add button, so it never covers Help */}
+      <div aria-hidden="true" className="h-20" />
     </div>
   )
 }

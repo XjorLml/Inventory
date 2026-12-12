@@ -3,7 +3,9 @@ import SettingsClient from "@/components/settings/SettingsClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+// ?tab= picks the Manage pantry tab (products, categories or units)
+export default async function SettingsPage({ searchParams }) {
+  const { tab } = await searchParams;
   const supabase = await createSupabaseServer();
   const [{ data: products }, { data: categories }, { data: units }] =
     await Promise.all([
@@ -20,6 +22,7 @@ export default async function SettingsPage() {
       products={products ?? []}
       categories={categories ?? []}
       units={units ?? []}
+      initialTab={tab}
     />
   );
 }

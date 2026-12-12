@@ -172,12 +172,31 @@ describe("QuantityStepper", () => {
     expect(number()).toHaveTextContent("5");
   });
 
-  it("shows the unit under the number at the large size", () => {
+  it("shows the unit under the number at every size", () => {
     const { rerender } = setup({ unit: "kg" });
-    expect(screen.queryByText("kg")).not.toBeInTheDocument();
+    expect(screen.getByText("kg")).toBeInTheDocument();
 
     rerender(<QuantityStepper name="Rice" value={4} unit="kg" size="lg" />);
     expect(screen.getByText("kg")).toBeInTheDocument();
+  });
+
+  it("makes the number a named button when onValueClick is given", async () => {
+    const user = userEvent.setup();
+    const onValueClick = jest.fn();
+    render(
+      <QuantityStepper
+        name="Rice"
+        value={4}
+        unit="kg"
+        onValueClick={onValueClick}
+        valueLabel="Set quantity of Rice, 4 kg"
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Set quantity of Rice, 4 kg" }));
+    expect(onValueClick).toHaveBeenCalledTimes(1);
+    // The live region is still there, inside the button
+    expect(screen.getByRole("status")).toHaveTextContent("4");
   });
 });
 
@@ -189,6 +208,24 @@ describe("FloatingAction", () => {
 
     await user.click(screen.getByRole("button", { name: "Add category" }));
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("is a link when given href", () => {
+    render(<FloatingAction label="Add item" href="/products?add=1" />);
+
+    expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+      "href",
+      "/products?add=1",
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("leaves a spacer for the last row unless told not to", () => {
+    const { container, rerender } = render(<FloatingAction label="Add unit" onClick={() => {}} />);
+    expect(container.querySelector('[aria-hidden="true"].h-20')).toBeInTheDocument();
+
+    rerender(<FloatingAction label="Add unit" onClick={() => {}} spacer={false} />);
+    expect(container.querySelector('[aria-hidden="true"].h-20')).not.toBeInTheDocument();
   });
 });
 

@@ -10,6 +10,7 @@ import ProductsClient from "@/components/settings/ProductsClient";
 import CategoriesClient from "@/components/settings/CategoriesClient";
 import UnitsClient from "@/components/settings/UnitsClient";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import ReportBugForm from "@/components/qa/ReportBugForm";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
@@ -82,6 +83,15 @@ const SCREENS = {
       default: () => (
         <SettingsClient products={fx.products} categories={fx.categories} units={fx.units} />
       ),
+      units: () => (
+        <SettingsClient
+          products={fx.products}
+          categories={fx.categories}
+          units={fx.units}
+          initialTab="units"
+        />
+      ),
+      "report-form": () => <ReportBugForm />,
     },
   },
   products: {
@@ -91,6 +101,14 @@ const SCREENS = {
         <ProductsClient products={fx.products} categories={fx.categories} units={fx.units} />
       ),
       empty: () => <ProductsClient products={[]} categories={fx.categories} units={fx.units} />,
+      add: () => (
+        <ProductsClient
+          products={fx.products}
+          categories={fx.categories}
+          units={fx.units}
+          openAddOnLoad
+        />
+      ),
     },
   },
   categories: {

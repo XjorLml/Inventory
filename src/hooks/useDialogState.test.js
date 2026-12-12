@@ -22,6 +22,17 @@ describe('useDialogState', () => {
       const { result } = renderHook(() => useDialogState());
       expect(result.current.deleteOpen).toBe(false);
     });
+
+    it('opens the add form on first render with initialFormOpen', () => {
+      const { result } = renderHook(() => useDialogState({ initialFormOpen: true }));
+      expect(result.current.formOpen).toBe(true);
+      expect(result.current.editing).toBeNull();
+
+      act(() => {
+        result.current.closeForm();
+      });
+      expect(result.current.formOpen).toBe(false);
+    });
   });
 
   describe('openAdd', () => {

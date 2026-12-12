@@ -1,12 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { fileBugReport } from "@/app/qa/actions";
-import { Bug, Check, Copy, ExternalLink, Loader2 } from "lucide-react";
+import { Bug, Check, Copy, ExternalLink } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+
+const TONES = {
+  success: { card: "border-success/30 bg-success-soft", icon: "bg-success/15 text-success", title: "text-success" },
+  warning: { card: "border-warning/30 bg-warning-soft", icon: "bg-warning/15 text-warning", title: "text-warning" },
+};
+
+// The browser's user agent, read after hydration (the server has none)
+const noSubscribe = () => () => {};
+const useUserAgent = () =>
+  useSyncExternalStore(noSubscribe, () => navigator.userAgent, () => "");
+
+function ResultCard({ tone, icon: Icon, title, children, href, linkLabel, resetLabel, onReset }) {
+  const t = TONES[tone];
+  return (
+    <div role="status" className={cn("rounded-card border p-6 text-center", t.card)}>
+      <div className={cn("mx-auto mb-3 flex size-12 items-center justify-center rounded-full", t.icon)}>
+        <Icon size={24} aria-hidden="true" />
+      </div>
+      <h3 className={cn("mb-1 text-lg font-semibold", t.title)}>{title}</h3>
+      <p className="mb-4 text-sm">{children}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <a href={href} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
+          <ExternalLink aria-hidden="true" />
+          {linkLabel}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        <Button variant="outline" onClick={onReset}>
+          {resetLabel}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Label({ htmlFor, required, children }) {
+  return (
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">
+      {children}
+      {required && (
+        <span aria-hidden="true" className="ml-0.5 text-danger">
+          *
+        </span>
+      )}
+    </label>
+  );
+}
 
 export default function ReportBugForm() {
   const [status, setStatus] = useState("idle"); // idle | loading | success | duplicate | error
   const [result, setResult] = useState(null);
+  const userAgent = useUserAgent();
+  const ids = useId();
+  const id = (name) => `${ids}-${name}`;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -14,7 +67,15 @@ export default function ReportBugForm() {
 
     const form = e.currentTarget;
     const formData = new FormData(form);
-    const res = await fileBugReport(formData);
+    let res;
+    try {
+      res = await fileBugReport(formData);
+    } catch {
+      // Network or server failure: show the generic message, keep the form
+      setStatus("error");
+      setResult(null);
+      return;
+    }
 
     if (res.error) {
       setStatus("error");
@@ -36,179 +97,127 @@ export default function ReportBugForm() {
 
   if (status === "success") {
     return (
-      <div className="bg-success-soft border border-success/30 rounded-xl p-6 text-center">
-        <div className="w-12 h-12 bg-success/15 rounded-full flex items-center justify-center mx-auto mb-3">
-          <Check className="w-6 h-6 text-success" />
-        </div>
-        <h3 className="font-bold text-success mb-1">Bug Filed!</h3>
-        <p className="text-sm text-success mb-4">
-          Issue #{result.issueNumber} created.
-        </p>
-        <div className="flex gap-2 justify-center">
-          <a
-            href={result.issueUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm hover:bg-primary/90"
-          >
-            <ExternalLink className="w-4 h-4" />
-            View on GitHub
-          </a>
-          <button
-            onClick={reset}
-            className="px-4 py-2 border rounded-lg text-sm hover:bg-muted"
-          >
-            Report Another
-          </button>
-        </div>
-      </div>
+      <ResultCard
+        tone="success"
+        icon={Check}
+        title="Bug filed"
+        href={result.issueUrl}
+        linkLabel="View on GitHub"
+        resetLabel="Report another"
+        onReset={reset}
+      >
+        Issue #{result.issueNumber} created. Thanks for the report.
+      </ResultCard>
     );
   }
 
   if (status === "duplicate") {
     return (
-      <div className="bg-warning-soft border border-warning/30 rounded-xl p-6 text-center">
-        <div className="w-12 h-12 bg-warning/15 rounded-full flex items-center justify-center mx-auto mb-3">
-          <Copy className="w-6 h-6 text-warning" />
-        </div>
-        <h3 className="font-bold text-warning mb-1">Duplicate Found</h3>
-        <p className="text-sm text-warning mb-4">
-          This bug is already reported as issue #{result.issueNumber}.
-        </p>
-        <div className="flex gap-2 justify-center">
-          <a
-            href={result.issueUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm hover:bg-primary/90"
-          >
-            <ExternalLink className="w-4 h-4" />
-            View Existing Issue
-          </a>
-          <button
-            onClick={reset}
-            className="px-4 py-2 border rounded-lg text-sm hover:bg-muted"
-          >
-            Report Different Bug
-          </button>
-        </div>
-      </div>
+      <ResultCard
+        tone="warning"
+        icon={Copy}
+        title="Already reported"
+        href={result.issueUrl}
+        linkLabel="View existing issue"
+        resetLabel="Report a different bug"
+        onReset={reset}
+      >
+        This bug is already reported as issue #{result.issueNumber}.
+      </ResultCard>
     );
   }
 
+  const loading = status === "loading";
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Title */}
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        Fields marked <span className="text-danger">*</span> are required.
+      </p>
+
       <div>
-        <label className="block text-sm font-medium text-foreground/90 mb-1">
-          Bug Title *
-        </label>
-        <input
+        <Label htmlFor={id("title")} required>
+          Bug title
+        </Label>
+        <Input
+          id={id("title")}
           name="title"
           required
           placeholder="e.g. Login form crashes on invalid email"
-          className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
         />
       </div>
 
-      {/* Description */}
       <div>
-        <label className="block text-sm font-medium text-foreground/90 mb-1">
-          Description *
-        </label>
-        <textarea
+        <Label htmlFor={id("description")} required>
+          Description
+        </Label>
+        <Textarea
+          id={id("description")}
           name="description"
           required
           rows={3}
           placeholder="What happened? What did you expect?"
-          className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
         />
       </div>
 
-      {/* Steps to Reproduce */}
       <div>
-        <label className="block text-sm font-medium text-foreground/90 mb-1">
-          Steps to Reproduce
-        </label>
-        <textarea
+        <Label htmlFor={id("steps")}>Steps to reproduce</Label>
+        <Textarea
+          id={id("steps")}
           name="steps"
           rows={3}
-          placeholder="1. Go to ...\n2. Click on ...\n3. See error"
-          className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
+          placeholder={"1. Go to ...\n2. Click on ...\n3. See error"}
         />
       </div>
 
-      {/* Expected vs Actual */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
         <div>
-          <label className="block text-sm font-medium text-foreground/90 mb-1">
-            Expected
-          </label>
-          <input
-            name="expected"
-            placeholder="What should happen"
-            className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
-          />
+          <Label htmlFor={id("expected")}>Expected</Label>
+          <Input id={id("expected")} name="expected" placeholder="What should happen" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-foreground/90 mb-1">
-            Actual
-          </label>
-          <input
-            name="actual"
-            placeholder="What actually happened"
-            className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
-          />
+          <Label htmlFor={id("actual")}>Actual</Label>
+          <Input id={id("actual")} name="actual" placeholder="What actually happened" />
         </div>
       </div>
 
-      {/* Environment */}
       <div>
-        <label className="block text-sm font-medium text-foreground/90 mb-1">
-          Environment
-        </label>
-        <input
+        <Label htmlFor={id("environment")}>Environment</Label>
+        <Input
+          id={id("environment")}
           name="environment"
-          defaultValue={`${typeof navigator !== "undefined" ? navigator.userAgent : "Unknown"}`}
+          defaultValue={userAgent}
           placeholder="Browser, OS, device"
-          className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
         />
       </div>
 
-      {/* Logs */}
       <div>
-        <label className="block text-sm font-medium text-foreground/90 mb-1">
-          Console Logs / Error Messages
-        </label>
-        <textarea
+        <Label htmlFor={id("logs")}>Console logs or error messages</Label>
+        <Textarea
+          id={id("logs")}
           name="logs"
           rows={3}
           placeholder="Paste any relevant error messages or console output..."
-          className="w-full px-3 py-2 border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-ring"
+          className="font-mono"
         />
       </div>
 
-      {/* Submit */}
-      <button
-        type="submit"
-        disabled={status === "loading"}
-        className="w-full flex items-center justify-center gap-2 py-3 bg-primary text-primary-foreground rounded-xl font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors"
-      >
-        {status === "loading" ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Filing Bug...
-          </>
+      <Button type="submit" size="lg" loading={loading} className="w-full">
+        {loading ? (
+          "Filing bug…"
         ) : (
           <>
-            <Bug className="w-4 h-4" />
-            Report Bug on GitHub
+            <Bug aria-hidden="true" />
+            Report bug on GitHub
           </>
         )}
-      </button>
+      </Button>
 
       {status === "error" && (
-        <div className="bg-danger-soft border border-danger/30 rounded-lg p-3 text-sm text-danger">
+        <div
+          role="alert"
+          className="rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
+        >
           {result?.error || "Something went wrong. Try again."}
         </div>
       )}

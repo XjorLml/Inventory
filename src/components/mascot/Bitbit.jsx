@@ -49,6 +49,13 @@ const DEFAULT_REACTION = "motion-safe:animate-hop";
 
 const TIP_MS = 5000;
 
+// Where the tip bubble opens. "bottom-start" suits Bitbit at the top-left of
+// a page, where a centred bubble above would run off screen or under the header.
+const TIP_PLACEMENTS = {
+  top: "bottom-full left-1/2 mb-2 -translate-x-1/2",
+  "bottom-start": "top-full left-0 mt-2",
+};
+
 const srcFor = (pose) => `/mascot/bitbit-${pose}.webp`;
 
 /**
@@ -57,7 +64,8 @@ const srcFor = (pose) => `/mascot/bitbit-${pose}.webp`;
  * mood: happy | worried | sad. pose overrides it (carry, umbrella, wave, cheer).
  * size: sm (64) | md (120) | lg (200) | xl (280), or a number of px.
  * alt: describes the pose by default; pass "" when nearby text says the same.
- * interactive: tapping wiggles Bitbit and shows a tip (tips: string[]).
+ * interactive: tapping wiggles Bitbit and shows a tip (tips: string[]),
+ *   in a bubble placed by tipPlacement: top (default) | bottom-start.
  * rainy: a gentle bob, for the rainy season.
  */
 export default function Bitbit({
@@ -67,6 +75,7 @@ export default function Bitbit({
   alt,
   interactive = false,
   tips,
+  tipPlacement = "top",
   rainy = false,
   priority = false,
   className,
@@ -168,7 +177,7 @@ export default function Bitbit({
       {/* Always rendered, so screen readers hear each new tip */}
       <span role="status" aria-live="polite" className="pointer-events-none">
         {tip && (
-          <span className="absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-56 -translate-x-1/2 rounded-2xl bg-popover px-3 py-2 text-center text-sm text-popover-foreground shadow-raised ring-1 ring-border motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95">
+          <span className={cn("absolute z-10 w-max max-w-56 rounded-2xl bg-popover px-3 py-2 text-center text-sm text-popover-foreground shadow-raised ring-1 ring-border motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95", TIP_PLACEMENTS[tipPlacement] ?? TIP_PLACEMENTS.top)}>
             {tip}
           </span>
         )}

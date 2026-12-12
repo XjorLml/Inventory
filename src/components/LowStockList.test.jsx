@@ -39,7 +39,7 @@ describe("LowStockList", () => {
     const card = screen.getByRole("listitem");
     expect(within(card).getByText("Grains")).toBeInTheDocument();
     expect(within(card).getByText("1 kg")).toBeInTheDocument();
-    expect(within(card).getByText("Min: 2")).toBeInTheDocument();
+    expect(within(card).getByText("Min 2")).toBeInTheDocument();
   });
 
   it("falls back to a dash when a product has no category", () => {

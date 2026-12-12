@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import HomeClient from './HomeClient';
 
@@ -12,6 +12,10 @@ jest.mock('next/navigation', () => ({
   useRouter: jest.fn(() => ({
     refresh: jest.fn(),
   })),
+}));
+
+jest.mock('@/lib/notify', () => ({
+  notify: { success: jest.fn(), warning: jest.fn(), error: jest.fn(), info: jest.fn() },
 }));
 
 jest.mock('@/components/ui/dialog', () => ({
@@ -29,6 +33,7 @@ jest.mock('@/components/ui/dialog', () => ({
 
 import { createSupabaseClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
+import { notify } from '@/lib/notify';
 
 describe('HomeClient CRUD Operations', () => {
   const mockSupabase = {
@@ -60,6 +65,17 @@ describe('HomeClient CRUD Operations', () => {
     { name: 'Sweeteners' },
   ];
 
+  // The update call resolves with { error }
+  const mockSave = (result = { error: null }) => {
+    const eq = jest.fn(() => Promise.resolve(result));
+    const update = jest.fn(() => ({ eq }));
+    mockSupabase.from.mockReturnValue({ update });
+    return { update, eq };
+  };
+
+  const stepper = (name) => screen.getByRole('group', { name: `Quantity of ${name}` });
+  const shownQuantity = (name) => within(stepper(name)).getByRole('status');
+
   beforeEach(() => {
     jest.clearAllMocks();
     createSupabaseClient.mockReturnValue(mockSupabase);
@@ -72,28 +88,55 @@ describe('HomeClient CRUD Operations', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
       expect(screen.getByText('Rice')).toBeInTheDocument();
       expect(screen.getByText('Sugar')).toBeInTheDocument();
+      expect(shownQuantity('Rice')).toHaveTextContent('50');
     });
 
-    it('displays low stock badge for low quantity items', () => {
+    it('displays a low stock status for low quantity items', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
-      expect(screen.getByText(/Low Stock/)).toBeInTheDocument();
+      const sugarRow = screen.getByText('Sugar').closest('li');
+      expect(within(sugarRow).getByText('Low stock')).toBeInTheDocument();
     });
 
     it('does not show low stock indicator for well-stocked items', () => {
       render(<HomeClient products={[sampleProducts[0]]} categories={sampleCategories} />);
-      expect(screen.queryByText(/Low Stock/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Low stock/i)).not.toBeInTheDocument();
     });
 
-    it('renders category filter tabs with counts', () => {
+    it('shows out of stock for items at zero', () => {
+      render(
+        <HomeClient
+          products={[{ ...sampleProducts[1], quantity: 0 }]}
+          categories={sampleCategories}
+        />
+      );
+      expect(screen.getByText('Out of stock')).toBeInTheDocument();
+    });
+
+    it('renders category filter chips with counts', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
-      expect(screen.getByRole('button', { name: /^All/ })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^Grains/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('button', { name: /^Grains/ })).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByRole('button', { name: /^Sweeteners/ })).toBeInTheDocument();
     });
 
-    it('shows empty state when no products', () => {
+    it('shows an empty state that links to adding the first item', () => {
       render(<HomeClient products={[]} categories={sampleCategories} />);
-      expect(screen.getByText('No products here')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'No items yet' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Add your first item' })).toHaveAttribute(
+        'href',
+        '/products?add=1'
+      );
+      // No second add button, sort or chips when there is nothing to show
+      expect(screen.queryByRole('link', { name: 'Add item' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    });
+
+    it('links the add button to the product form', () => {
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+      expect(screen.getByRole('link', { name: 'Add item' })).toHaveAttribute(
+        'href',
+        '/products?add=1'
+      );
     });
   });
 
@@ -114,14 +157,34 @@ describe('HomeClient CRUD Operations', () => {
       expect(screen.getByText('Rice')).toBeInTheDocument();
       expect(screen.queryByText('Sugar')).not.toBeInTheDocument();
     });
+
+    it('offers to show everything when a category is empty', async () => {
+      const user = userEvent.setup();
+      render(
+        <HomeClient
+          products={sampleProducts}
+          categories={[...sampleCategories, { name: 'Canned goods' }]}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /^Canned goods/ }));
+      expect(screen.getByRole('heading', { name: 'Nothing in Canned goods yet' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Show all' }));
+      expect(screen.getByText('Rice')).toBeInTheDocument();
+      expect(screen.getByText('Sugar')).toBeInTheDocument();
+    });
   });
 
   describe('Adjust Quantity Dialog', () => {
-    it('opens dialog when + button clicked', async () => {
+    const openSheet = (user) =>
+      user.click(screen.getByRole('button', { name: 'Set quantity of Rice, 50 kg' }));
+
+    it('opens when the quantity is tapped', async () => {
       const user = userEvent.setup();
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('+', { exact: true })[0]);
+      await openSheet(user);
       expect(screen.getByText('Adjust Quantity')).toBeInTheDocument();
       expect(screen.getByDisplayValue('50')).toBeInTheDocument(); // initial quantity
     });
@@ -130,59 +193,82 @@ describe('HomeClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('+', { exact: true })[0]);
+      await openSheet(user);
       const dialog = screen.getByTestId('dialog');
       expect(dialog).toHaveTextContent('Rice');
     });
 
     it('increments/decrements quantity with dialog buttons', async () => {
       const user = userEvent.setup();
+      const { update } = mockSave();
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('+', { exact: true })[0]);
+      await openSheet(user);
+      const dialog = within(screen.getByTestId('dialog'));
 
-      // Click + button in dialog (third + overall: 2 per product card + 1 in dialog)
-      const plusButtons = screen.getAllByText('+');
-      await user.click(plusButtons[2]);
-      expect(screen.getByText('51')).toBeInTheDocument();
+      await user.click(dialog.getByRole('button', { name: 'Increase quantity of Rice' }));
+      expect(screen.getByDisplayValue('51')).toBeInTheDocument();
 
-      // Click - button in dialog (third - overall: 2 per product card + 1 in dialog)
-      const minusButtons = screen.getAllByText('−');
-      await user.click(minusButtons[2]);
-      expect(screen.getByText('50')).toBeInTheDocument();
+      await user.click(dialog.getByRole('button', { name: 'Decrease quantity of Rice' }));
+      expect(screen.getByDisplayValue('50')).toBeInTheDocument();
+
+      // Nothing is saved until Done
+      expect(update).not.toHaveBeenCalled();
     });
 
     it('saves adjusted quantity successfully', async () => {
       const user = userEvent.setup();
-      const mockUpdate = jest.fn(() => ({
-        eq: jest.fn(() => Promise.resolve({ error: null }))
-      }));
-      mockSupabase.from.mockReturnValue({
-        update: mockUpdate,
-      });
+      const { update, eq } = mockSave();
 
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('+', { exact: true })[0]);
-      const qtyInput = screen.getByDisplayValue('50');
+      await openSheet(user);
+      const qtyInput = screen.getByLabelText('Or type the amount');
       await user.clear(qtyInput);
       await user.type(qtyInput, '75');
-      await user.click(screen.getByText('Done'));
+      await user.click(screen.getByRole('button', { name: 'Done' }));
 
       await waitFor(() => {
-        expect(mockUpdate).toHaveBeenCalledWith({
+        expect(update).toHaveBeenCalledWith({
           quantity: 75,
         });
       });
+      expect(eq).toHaveBeenCalledWith('id', 1);
+      expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalled());
+    });
 
-      expect(mockRouter.refresh).toHaveBeenCalled();
+    it('does not save when the quantity is unchanged', async () => {
+      const user = userEvent.setup();
+      const { update } = mockSave();
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+
+      await openSheet(user);
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+
+      expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty quantity and keeps the dialog open', async () => {
+      const user = userEvent.setup();
+      const { update } = mockSave();
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+
+      await openSheet(user);
+      await user.clear(screen.getByLabelText('Or type the amount'));
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+
+      expect(notify.error).toHaveBeenCalledWith('Please enter a valid quantity');
+      expect(screen.getByTestId('dialog')).toBeInTheDocument();
+      expect(update).not.toHaveBeenCalled();
     });
 
     it('closes dialog when cancel clicked', async () => {
       const user = userEvent.setup();
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('+', { exact: true })[0]);
+      await openSheet(user);
       expect(screen.getByText('Adjust Quantity')).toBeInTheDocument();
 
       await user.click(screen.getByText('Close Dialog'));
@@ -193,38 +279,83 @@ describe('HomeClient CRUD Operations', () => {
     });
   });
 
-  describe('Quick Decrement', () => {
+  describe('Quick Adjust', () => {
     it('decrements quantity by 1 when - button clicked', async () => {
       const user = userEvent.setup();
-      const mockUpdate = jest.fn(() => ({
-        eq: jest.fn(() => Promise.resolve({ error: null }))
-      }));
-      mockSupabase.from.mockReturnValue({
-        update: mockUpdate,
-      });
+      const { update } = mockSave();
 
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
-      const minusButtons = screen.getAllByText('−');
-      await user.click(minusButtons[0]); // first - button for Rice
+      await user.click(screen.getByRole('button', { name: 'Decrease quantity of Rice' }));
 
       await waitFor(() => {
-        expect(mockUpdate).toHaveBeenCalledWith({
+        expect(update).toHaveBeenCalledWith({
           quantity: 49, // 50 - 1
         });
       });
 
+      await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalled());
+    });
+
+    it('increments quantity by 1 when + button clicked, without opening the dialog', async () => {
+      const user = userEvent.setup();
+      const { update } = mockSave();
+
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+
+      await user.click(screen.getByRole('button', { name: 'Increase quantity of Rice' }));
+
+      await waitFor(() => expect(update).toHaveBeenCalledWith({ quantity: 51 }));
+      expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
+    });
+
+    it('shows the new quantity before the save finishes', async () => {
+      const user = userEvent.setup();
+      let finish;
+      const eq = jest.fn(() => new Promise((resolve) => { finish = resolve; }));
+      mockSupabase.from.mockReturnValue({ update: jest.fn(() => ({ eq })) });
+
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+
+      await user.click(screen.getByRole('button', { name: 'Decrease quantity of Rice' }));
+      expect(shownQuantity('Rice')).toHaveTextContent('49');
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
+
+      await act(async () => finish({ error: null }));
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(notify.error).not.toHaveBeenCalled();
+    });
+
+    it('puts the quantity back and says so when the save fails', async () => {
+      const user = userEvent.setup();
+      mockSave({ error: { message: 'Failed' } });
+
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+
+      await user.click(screen.getByRole('button', { name: 'Increase quantity of Rice' }));
+
+      await waitFor(() =>
+        expect(notify.error).toHaveBeenCalledWith("Couldn't update Rice. Please try again.")
+      );
+      expect(shownQuantity('Rice')).toHaveTextContent('50');
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
+    });
+
+    it('updates the status as the quantity changes', async () => {
+      const user = userEvent.setup();
+      mockSave();
+      const lastOne = { ...sampleProducts[1], quantity: 1 };
+
+      render(<HomeClient products={[lastOne]} categories={sampleCategories} />);
+      expect(screen.getByText('Low stock')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Decrease quantity of Sugar' }));
+      expect(screen.getByText('Out of stock')).toBeInTheDocument();
+      expect(screen.getByText('Sugar').closest('li')).toHaveAttribute('data-stock', 'out');
     });
 
     it('does not decrement when quantity is zero', async () => {
-      const user = userEvent.setup();
-      const mockUpdate = jest.fn(() => ({
-        eq: jest.fn(() => Promise.resolve({ error: null }))
-      }));
-      mockSupabase.from.mockReturnValue({
-        update: mockUpdate,
-      });
+      const { update } = mockSave();
 
       const zeroProduct = {
         ...sampleProducts[1],
@@ -234,18 +365,48 @@ describe('HomeClient CRUD Operations', () => {
       };
       render(<HomeClient products={[sampleProducts[0], zeroProduct]} categories={sampleCategories} />);
 
-      // Find the minus button inside the zero-product's card
-      const cards = screen.getAllByText('Zero Item').map(el => el.closest('div'));
-      const minusButtons = cards[0].querySelector('button');
-      await user.click(minusButtons);
+      expect(screen.getByRole('button', { name: 'Decrease quantity of Zero Item' })).toBeDisabled();
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
 
-      expect(mockUpdate).not.toHaveBeenCalled();
+  describe('Pull to refresh', () => {
+    it('refreshes once pulled far enough and released', () => {
+      const { container } = render(
+        <HomeClient products={sampleProducts} categories={sampleCategories} />
+      );
+      const page = container.firstChild;
+
+      fireEvent.touchStart(page, { touches: [{ clientY: 0 }] });
+      fireEvent.touchMove(page, { touches: [{ clientY: 40 }] });
+      expect(screen.getByText('Pull to refresh')).toBeInTheDocument();
+
+      fireEvent.touchMove(page, { touches: [{ clientY: 120 }] });
+      expect(screen.getByText('Release to refresh')).toBeInTheDocument();
+
+      fireEvent.touchEnd(page);
+      expect(mockRouter.refresh).toHaveBeenCalled();
+    });
+
+    it('does nothing for a short pull', () => {
+      const { container } = render(
+        <HomeClient products={sampleProducts} categories={sampleCategories} />
+      );
+      const page = container.firstChild;
+
+      fireEvent.touchStart(page, { touches: [{ clientY: 0 }] });
+      fireEvent.touchMove(page, { touches: [{ clientY: 40 }] });
+      fireEvent.touchEnd(page);
+
+      expect(mockRouter.refresh).not.toHaveBeenCalled();
+      expect(screen.queryByText('Pull to refresh')).not.toBeInTheDocument();
     });
   });
 
   describe('Sort', () => {
     it('renders sort dropdown', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+      expect(screen.getByRole('combobox', { name: 'Sort items' })).toBeInTheDocument();
       expect(screen.getByText('Name A–Z')).toBeInTheDocument();
     });
 
@@ -262,24 +423,22 @@ describe('HomeClient CRUD Operations', () => {
   });
 
   describe('Low Stock Highlighting', () => {
-    it('marks low stock items and applies warning styling', () => {
+    it('marks low stock items', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
       const sugarRow = screen.getByText('Sugar').closest('[data-stock]');
       expect(sugarRow).toHaveAttribute('data-stock', 'low');
-      expect(sugarRow).toHaveClass('bg-warning-soft');
-      expect(sugarRow).toHaveClass('border-warning/30');
-      expect(sugarRow).not.toHaveClass('bg-card');
+      expect(within(sugarRow).getByText('Low stock')).toBeInTheDocument();
+      expect(shownQuantity('Sugar')).toHaveClass('text-warning');
     });
 
-    it('applies normal styling for well-stocked items', () => {
+    it('marks well-stocked items as ok, with no status pill', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
       const riceRow = screen.getByText('Rice').closest('[data-stock]');
       expect(riceRow).toHaveAttribute('data-stock', 'ok');
-      expect(riceRow).toHaveClass('bg-card');
-      expect(riceRow).toHaveClass('border-transparent');
-      expect(riceRow).not.toHaveClass('bg-warning-soft');
+      expect(within(riceRow).queryByText(/stock/i)).not.toBeInTheDocument();
+      expect(shownQuantity('Rice')).not.toHaveClass('text-warning');
     });
   });
 });

@@ -1,7 +1,9 @@
 import { createSupabaseServer } from "@/lib/supabase/server";
 import ProductsClient from "@/components/settings/ProductsClient";
 
-export default async function ProductsPage() {
+// ?add=1 (the stock list's "Add item") opens the add form on arrival
+export default async function ProductsPage({ searchParams }) {
+  const { add } = await searchParams;
   const supabase = await createSupabaseServer();
 
   const [{ data: products }, { data: categories }, { data: units }] =
@@ -19,6 +21,7 @@ export default async function ProductsPage() {
       products={products ?? []}
       categories={categories ?? []}
       units={units ?? []}
+      openAddOnLoad={add === "1"}
     />
   );
 }

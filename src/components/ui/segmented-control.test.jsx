@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SegmentedControl } from "./segmented-control";
+import { SegmentedControl, tabPanelProps } from "./segmented-control";
 
 const OPTIONS = [
   { value: "a", label: "Alpha" },
@@ -89,5 +89,64 @@ describe("SegmentedControl", () => {
       />,
     );
     expect(screen.getByTestId("icon")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("SegmentedControl as tabs", () => {
+  function Tabs({ initial = "a" }) {
+    const [value, setValue] = useState(initial);
+    return (
+      <>
+        <SegmentedControl
+          variant="tabs"
+          idBase="letters"
+          label="Letters"
+          options={OPTIONS}
+          value={value}
+          onChange={setValue}
+        />
+        {OPTIONS.map((o) => (
+          <div key={o.value} {...tabPanelProps("letters", o.value)} hidden={o.value !== value}>
+            {o.label} panel
+          </div>
+        ))}
+      </>
+    );
+  }
+
+  it("renders a labelled tablist with one tab per option", () => {
+    render(<Tabs />);
+    expect(screen.getByRole("tablist", { name: "Letters" })).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
+
+  it("ties the selected tab to its panel", () => {
+    render(<Tabs initial="b" />);
+    const tab = screen.getByRole("tab", { name: "Beta" });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Alpha" })).toHaveAttribute("aria-selected", "false");
+
+    const panel = screen.getByRole("tabpanel", { name: "Beta" });
+    expect(tab).toHaveAttribute("aria-controls", panel.id);
+    expect(panel).toHaveTextContent("Beta panel");
+    // Only the selected panel is exposed
+    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  });
+
+  it("switches panels with a click and with Home/End", async () => {
+    const user = userEvent.setup();
+    render(<Tabs />);
+
+    await user.click(screen.getByRole("tab", { name: "Gamma" }));
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Gamma panel");
+
+    await user.keyboard("{Home}");
+    expect(screen.getByRole("tab", { name: "Alpha" })).toHaveFocus();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Alpha panel");
+
+    await user.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: "Gamma" })).toHaveFocus();
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Gamma panel");
   });
 });

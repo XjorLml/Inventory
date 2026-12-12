@@ -17,6 +17,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('sonner', () => ({
   toast: {
     error: jest.fn(),
+    success: jest.fn(),
   },
 }));
 
@@ -96,6 +97,29 @@ describe('CategoriesClient CRUD Operations', () => {
     });
   });
 
+  describe('Empty state and form', () => {
+    it('offers to add the first category from the empty state', async () => {
+      const user = userEvent.setup();
+      render(<CategoriesClient categories={[]} />);
+
+      // The floating button only comes with a list
+      expect(screen.queryByRole('button', { name: 'Add category' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Add a category' }));
+      expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
+    });
+
+    it('labels the name field', () => {
+      render(<CategoriesClient categories={sampleCategories} />);
+      expect(screen.getByLabelText('Name')).toHaveAttribute('placeholder', 'Category name');
+    });
+
+    it('names each row action after its category', () => {
+      render(<CategoriesClient categories={sampleCategories} />);
+      expect(screen.getByRole('button', { name: 'Edit Grains' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete Grains' })).toBeInTheDocument();
+    });
+  });
+
   describe('Create Operation', () => {
     it('opens add dialog when the add button is clicked', async () => {
       const user = userEvent.setup();
@@ -124,6 +148,7 @@ describe('CategoriesClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Category added', expect.anything());
     });
 
     it('shows error on create failure', async () => {
@@ -140,7 +165,7 @@ describe('CategoriesClient CRUD Operations', () => {
       await user.click(screen.getByRole('button', { name: 'Add Category' }));
 
       await waitFor(() => {
-        expect(toast.error).toHaveBeenCalledWith('Operation failed');
+        expect(toast.error).toHaveBeenCalledWith('Operation failed', expect.anything());
       });
     });
   });
@@ -150,7 +175,7 @@ describe('CategoriesClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('✏️ Edit')[0]);
+      await user.click(screen.getByRole('button', { name: 'Edit Grains' }));
       expect(screen.getByText('Edit Category')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('Category name')).toHaveValue('Grains');
     });
@@ -166,7 +191,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('✏️ Edit')[0]);
+      await user.click(screen.getByRole('button', { name: 'Edit Grains' }));
       await user.clear(screen.getByPlaceholderText('Category name'));
       await user.type(screen.getByPlaceholderText('Category name'), 'Updated Grains');
       await user.click(screen.getByText('Save Changes'));
@@ -180,6 +205,7 @@ describe('CategoriesClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Category updated', expect.anything());
     });
   });
 
@@ -188,7 +214,7 @@ describe('CategoriesClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('🗑️')[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete Grains' }));
       expect(screen.getByTestId('confirm-dialog')).toHaveAttribute('data-open', 'true');
       expect(screen.getByText('Delete Category')).toBeInTheDocument();
       expect(screen.getByText(/Are you sure you want to delete "Grains"/)).toBeInTheDocument();
@@ -205,7 +231,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getAllByText('🗑️')[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete Grains' }));
       await user.click(screen.getByText('Confirm'));
 
       await waitFor(() => {
@@ -213,6 +239,7 @@ describe('CategoriesClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Category deleted', expect.anything());
     });
   });
 });
