@@ -162,14 +162,15 @@ export default function AssistantClient({ initialMessages = [] } = {}) {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-9rem)]">
+    // Fills the space between the header and the floating nav (1.25rem = main's top padding)
+    <div className="flex flex-col h-[calc(100dvh_-_var(--header-h)_-_var(--nav-space)_-_1.25rem)]">
       {/* Chat header */}
       <div className="flex items-center gap-3 bg-card border rounded-xl px-3 py-2.5 mb-3 shrink-0">
         <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
           <Bot className="w-5 h-5 text-primary" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm leading-tight">Assistant</p>
+          <h1 className="font-semibold text-sm leading-tight">Assistant</h1>
           <p className="text-xs text-muted-foreground truncate">
             Knows your pantry: cooking, buying and restocking
           </p>
@@ -204,7 +205,7 @@ export default function AssistantClient({ initialMessages = [] } = {}) {
               <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
                 <Bot className="w-7 h-7 text-primary" />
               </div>
-              <h3 className="font-bold">Your pantry assistant</h3>
+              <h2 className="font-bold">Your pantry assistant</h2>
               <p className="text-sm text-muted-foreground mt-1 mb-6 max-w-[16rem]">
                 Ask about meals you can make, what to buy next, or what needs restocking.
               </p>

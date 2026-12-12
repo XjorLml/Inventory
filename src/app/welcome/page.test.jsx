@@ -3,7 +3,11 @@ import { render, screen, within } from "@testing-library/react";
 import WelcomePage from "./page";
 import { getSeason } from "@/lib/season";
 
-jest.mock("@/lib/season", () => ({ getSeason: jest.fn() }));
+// Only the date lookup is faked; the wording helpers are real
+jest.mock("@/lib/season", () => ({
+  ...jest.requireActual("@/lib/season"),
+  getSeason: jest.fn(),
+}));
 
 jest.mock("@/app/login/GoogleSignInButton", () => {
   function MockGoogleSignInButton({ label = "Sign in with Google" }) {

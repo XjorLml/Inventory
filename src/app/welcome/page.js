@@ -13,7 +13,7 @@ import Bitbit from "@/components/mascot/Bitbit";
 import BitbitMark from "@/components/mascot/BitbitMark";
 import Logo from "@/components/brand/Logo";
 import RainBackdrop from "@/components/brand/RainBackdrop";
-import { getSeason } from "@/lib/season";
+import { getSeason, seasonHeadline } from "@/lib/season";
 
 // Render per request so the sign-in buttons (which read search params)
 // are in the server HTML instead of popping in after hydration, and the
@@ -32,14 +32,9 @@ const CONTAINER = "mx-auto max-w-6xl px-4 sm:px-6";
 const ENTER =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700 motion-safe:fill-mode-backwards";
 
-function seasonNote({ status, weeksUntilStart }) {
-  if (status === "during") return "It's rainy season. Is your pantry ready?";
-  if (status === "before") {
-    return weeksUntilStart <= 1
-      ? "Rainy season starts this week"
-      : `Rainy season starts in ${weeksUntilStart} weeks`;
-  }
-  return "Be ready for the next rainy season";
+function seasonNote(season) {
+  if (season.status === "during") return `${seasonHeadline(season)}. Is your pantry ready?`;
+  return seasonHeadline(season) ?? "Be ready for the next rainy season";
 }
 
 function StockPreview() {

@@ -1,4 +1,4 @@
-import { SEASON, getSeason, getSeasonStatus } from "./season";
+import { SEASON, getSeason, getSeasonStatus, seasonHeadline } from "./season";
 
 // Noon in Manila (UTC+8) on the given day
 const manila = (iso) => new Date(`${iso}T12:00:00+08:00`);
@@ -92,5 +92,24 @@ describe("getSeasonStatus", () => {
       process.env.NEXT_PUBLIC_SEASON_PREVIEW = "monsoon";
       expect(getSeasonStatus(manila("2026-12-12"))).toBe("off");
     });
+  });
+});
+
+describe("seasonHeadline", () => {
+  it("names the season while it lasts", () => {
+    expect(seasonHeadline({ status: "during", weeksUntilStart: null })).toBe("It's rainy season");
+  });
+
+  it("counts down in weeks before it starts", () => {
+    expect(seasonHeadline({ status: "before", weeksUntilStart: 5 })).toBe(
+      "Rainy season starts in 5 weeks",
+    );
+    expect(seasonHeadline({ status: "before", weeksUntilStart: 1 })).toBe(
+      "Rainy season starts this week",
+    );
+  });
+
+  it("says nothing in the off season", () => {
+    expect(seasonHeadline({ status: "off", weeksUntilStart: 20 })).toBeNull();
   });
 });

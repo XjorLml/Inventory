@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from "react";
 import { createSupabaseClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import PageHeader from "@/components/patterns/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -125,10 +125,10 @@ export default function HomeClient({ products, categories }) {
         </div>
       )}
 
-      {/* Page header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold">Stock List</h2>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Stock List"
+        count={products.length}
+        actions={
           <div className="relative">
             <select
               value={sort}
@@ -141,9 +141,8 @@ export default function HomeClient({ products, categories }) {
             </select>
             <ArrowUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
           </div>
-          <Badge variant="secondary">{products.length} items</Badge>
-        </div>
-      </div>
+        }
+      />
 
       {/* Category filter tabs */}
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4 no-scrollbar">

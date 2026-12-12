@@ -81,18 +81,27 @@ describe('CategoriesClient CRUD Operations', () => {
       expect(screen.getByText('No categories yet')).toBeInTheDocument();
     });
 
+    it('titles the page with an h1, or an h2 when embedded in Settings', () => {
+      const { rerender } = render(<CategoriesClient categories={sampleCategories} />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Categories' })).toBeInTheDocument();
+
+      rerender(<CategoriesClient categories={sampleCategories} titleAs="h2" />);
+      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Categories' })).toBeInTheDocument();
+    });
+
     it('displays category count badge', () => {
       render(<CategoriesClient categories={sampleCategories} />);
-      expect(screen.getByText('2 items')).toBeInTheDocument();
+      expect(screen.getByText('2 categories')).toBeInTheDocument();
     });
   });
 
   describe('Create Operation', () => {
-    it('opens add dialog when + button clicked', async () => {
+    it('opens add dialog when the add button is clicked', async () => {
       const user = userEvent.setup();
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add category' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
       expect(screen.getByRole('button', { name: 'Add Category' })).toBeInTheDocument();
     });
@@ -106,7 +115,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add category' }));
       await user.type(screen.getByPlaceholderText('Category name'), 'Beverages');
       await user.click(screen.getByRole('button', { name: 'Add Category' }));
 
@@ -126,7 +135,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       render(<CategoriesClient categories={sampleCategories} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add category' }));
       await user.type(screen.getByPlaceholderText('Category name'), 'Test');
       await user.click(screen.getByRole('button', { name: 'Add Category' }));
 

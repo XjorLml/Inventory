@@ -24,6 +24,8 @@ import CategoriesLoading from "@/app/categories/loading";
 import UnitsLoading from "@/app/units/loading";
 import SigningIn from "@/components/brand/SigningIn";
 import BrandSheet from "./BrandSheet";
+import PatternsSheet, { ToastsOnLoad } from "./PatternsSheet";
+import NotFound from "@/app/not-found";
 import * as fx from "./fixtures";
 
 const noop = () => {};
@@ -35,6 +37,13 @@ const SCREENS = {
     states: {
       default: BrandSheet,
       "signing-in": SigningIn,
+    },
+  },
+  patterns: {
+    label: "Patterns",
+    states: {
+      default: PatternsSheet,
+      toasts: ToastsOnLoad,
     },
   },
   home: {
@@ -129,6 +138,7 @@ const SCREENS = {
       default: () => (
         <ErrorScreen error={new Error("Couldn't reach the pantry. Check your connection.")} reset={noop} />
       ),
+      "not-found": NotFound,
     },
   },
   loading: {

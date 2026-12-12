@@ -3,8 +3,8 @@
 import { Toaster } from "sonner";
 import { useTheme } from "./ThemeProvider";
 
-// Clears the floating bottom nav and the home indicator
-const ABOVE_NAV = { bottom: "calc(6rem + env(safe-area-inset-bottom))" };
+// Clears the floating bottom nav and the home indicator (see globals.css)
+const ABOVE_NAV = { bottom: "var(--nav-space)" };
 
 export default function AppToaster() {
   const { resolvedTheme } = useTheme();
@@ -21,7 +21,11 @@ export default function AppToaster() {
         "--normal-border": "var(--border)",
         "--border-radius": "var(--radius-card)",
       }}
-      toastOptions={{ className: "font-sans shadow-overlay" }}
+      toastOptions={{
+        className: "font-sans shadow-overlay",
+        // Room for Bitbit's 20px face (see src/lib/notify.js); sonner's slot is 16px
+        classNames: { icon: "size-5!" },
+      }}
     />
   );
 }

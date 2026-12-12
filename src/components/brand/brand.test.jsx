@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import Wordmark from "./Wordmark";
 import Logo from "./Logo";
 import BitbitMark from "@/components/mascot/BitbitMark";
-import { MARK_SHAPES, markShapesMarkup } from "@/components/mascot/mark";
+import { MARK_SHAPES, markShapes, markShapesMarkup } from "@/components/mascot/mark";
 
 describe("Wordmark", () => {
   it("reads as the single word Pantry", () => {
@@ -43,6 +43,20 @@ describe("BitbitMark", () => {
     const svg = container.querySelector("svg");
     expect(svg).toHaveAttribute("width", "48");
     expect(svg.children).toHaveLength(MARK_SHAPES.length);
+  });
+
+  it.each(["worried", "sad"])("draws brows and a different mouth when %s", (mood) => {
+    const { container } = render(<BitbitMark mood={mood} />);
+    const svg = container.querySelector("svg");
+    expect(svg).toHaveAttribute("data-mood", mood);
+    // Two brows on top of the happy face
+    expect(svg.children).toHaveLength(MARK_SHAPES.length + 2);
+    const mouth = (shapes) => shapes.at(-1).attrs.d;
+    expect(mouth(markShapes(mood))).not.toBe(mouth(MARK_SHAPES));
+  });
+
+  it("falls back to the happy face for an unknown mood", () => {
+    expect(markShapes("grumpy")).toEqual(MARK_SHAPES);
   });
 });
 

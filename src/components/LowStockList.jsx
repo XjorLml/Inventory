@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CircleCheck, Plus, Tag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import PageHeader from "@/components/patterns/PageHeader";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,13 +14,7 @@ export default function LowStockList({ products }) {
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold">Low Stock</h2>
-        <Badge variant="warning">
-          {lowStock.length} {lowStock.length === 1 ? "item" : "items"}
-        </Badge>
-      </div>
+      <PageHeader title="Low Stock" count={lowStock.length} countVariant="warning" />
 
       {/* Empty state: good news */}
       {lowStock.length === 0 && (

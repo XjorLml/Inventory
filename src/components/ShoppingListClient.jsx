@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
-import { Badge } from '@/components/ui/badge'
+import PageHeader from '@/components/patterns/PageHeader'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -36,11 +36,7 @@ export default function ShoppingListClient({ products }) {
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold">Shopping List</h2>
-        <Badge variant="warning">{products.length} items</Badge>
-      </div>
+      <PageHeader title="Shopping List" count={products.length} countVariant="warning" />
 
       {/* All stocked */}
       {products.length === 0 && (

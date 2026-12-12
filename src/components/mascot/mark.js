@@ -1,5 +1,5 @@
 // Bitbit's flat mark: the only Bitbit drawn in code. Used for the header,
-// favicons and app icons. Kept as plain data so the React component and
+// favicons, app icons and toast icons. Kept as plain data so the React component and
 // scripts/build-brand-assets.mjs draw exactly the same shapes.
 //
 // Attribute names are React-style (camelCase); the script converts them.
@@ -24,7 +24,7 @@ const ANTENNA = {
   strokeLinejoin: "round",
 };
 
-export const MARK_SHAPES = [
+const BASE_SHAPES = [
   // Antennae, bent like the sticker art
   { tag: "path", attrs: { d: "M26 22 L21.5 10.5 L13.5 13", ...ANTENNA } },
   { tag: "path", attrs: { d: "M38 22 L42.5 10.5 L50.5 13", ...ANTENNA } },
@@ -46,18 +46,40 @@ export const MARK_SHAPES = [
   { tag: "circle", attrs: { cx: 38.2, cy: 36, r: 3.5, fill: C.ink } },
   { tag: "circle", attrs: { cx: 27, cy: 34.6, r: 1.2, fill: C.eye } },
   { tag: "circle", attrs: { cx: 39.4, cy: 34.6, r: 1.2, fill: C.eye } },
-  // Smile
-  {
-    tag: "path",
-    attrs: { d: "M27.5 45.5 Q32 49.5 36.5 45.5", fill: "none", stroke: C.ink, strokeWidth: 2.4, strokeLinecap: "round" },
-  },
 ];
+
+// Faces. Worried and sad raise the inner ends of the brows; the mouth does
+// the rest. Happy is the plain smile used for every icon.
+export const MARK_MOODS = ["happy", "worried", "sad"];
+
+const LINE = { fill: "none", stroke: C.ink, strokeWidth: 2.4, strokeLinecap: "round" };
+const MOUTHS = {
+  happy: "M27.5 45.5 Q32 49.5 36.5 45.5",
+  worried: "M28 47 Q30 45.4 32 47 T36 47",
+  sad: "M27.5 48.5 Q32 44.5 36.5 48.5",
+};
+const BROWS = [
+  { tag: "path", attrs: { d: "M19.5 26 L28 23.4", ...LINE, strokeWidth: 2.2 } },
+  { tag: "path", attrs: { d: "M44.5 26 L36 23.4", ...LINE, strokeWidth: 2.2 } },
+];
+
+/** The mark's shapes for a mood (unknown moods fall back to happy). */
+export function markShapes(mood = "happy") {
+  const face = Object.hasOwn(MOUTHS, mood) ? mood : "happy";
+  return [
+    ...BASE_SHAPES,
+    ...(face === "happy" ? [] : BROWS),
+    { tag: "path", attrs: { d: MOUTHS[face], ...LINE } },
+  ];
+}
+
+export const MARK_SHAPES = markShapes("happy");
 
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** The mark's shapes as SVG markup (no <svg> wrapper). */
-export function markShapesMarkup() {
-  return MARK_SHAPES.map(({ tag, attrs }) => {
+export function markShapesMarkup(mood = "happy") {
+  return markShapes(mood).map(({ tag, attrs }) => {
     const attributes = Object.entries(attrs)
       .map(([key, value]) => `${kebab(key)}="${value}"`)
       .join(" ");

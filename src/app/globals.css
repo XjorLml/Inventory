@@ -262,6 +262,19 @@
   --elevation-3: 0 16px 40px rgb(0 0 0 / 0.5);
 }
 
+/* App chrome sizes, so pages, the floating action button and toasts can
+   clear the sticky header and the floating bottom nav. */
+:root {
+  /* py-2.5 (top padding grows with the notch) + 44px logo link + 1px border */
+  --header-h: calc(max(0.625rem, env(safe-area-inset-top)) + 3.375rem + 1px);
+  /* 56px items + 6px padding top and bottom + 1px border top and bottom */
+  --nav-h: 4.375rem;
+  /* Gap under the nav: clears the home indicator */
+  --nav-gap: max(0.75rem, env(safe-area-inset-bottom));
+  /* Everything above the nav starts here: nav + gap + 1rem breathing room */
+  --nav-space: calc(var(--nav-gap) + var(--nav-h) + 1rem);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

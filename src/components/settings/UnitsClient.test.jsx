@@ -83,16 +83,16 @@ describe('UnitsClient CRUD Operations', () => {
 
     it('displays units count badge', () => {
       render(<UnitsClient units={sampleUnits} />);
-      expect(screen.getByText('2 items')).toBeInTheDocument();
+      expect(screen.getByText('2 units')).toBeInTheDocument();
     });
   });
 
   describe('Create Operation', () => {
-    it('opens add dialog when + button clicked', async () => {
+    it('opens add dialog when the add button is clicked', async () => {
       const user = userEvent.setup();
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add unit' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
       expect(screen.getByRole('button', { name: 'Add Unit' })).toBeInTheDocument();
     });
@@ -106,7 +106,7 @@ describe('UnitsClient CRUD Operations', () => {
 
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add unit' }));
       await user.type(screen.getByPlaceholderText(/Unit name/), 'liters');
       await user.click(screen.getByRole('button', { name: 'Add Unit' }));
 
@@ -121,7 +121,7 @@ describe('UnitsClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add unit' }));
       await user.click(screen.getByRole('button', { name: 'Add Unit' }));
 
       await waitFor(() => {

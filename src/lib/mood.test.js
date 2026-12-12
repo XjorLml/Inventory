@@ -1,4 +1,4 @@
-import { countStock, getPantryMood, isLow, isOut } from "./mood";
+import { countStock, getPantryMood, getStockStatus, isLow, isOut } from "./mood";
 
 const item = (quantity, low_stock_threshold) => ({ quantity, low_stock_threshold });
 
@@ -56,5 +56,21 @@ describe("getPantryMood", () => {
 
   it("is happy for an empty list (empty states choose their own mood)", () => {
     expect(getPantryMood([])).toBe("happy");
+  });
+});
+
+describe("getStockStatus", () => {
+  it("is out at zero, even with a zero minimum", () => {
+    expect(getStockStatus(item(0, 5))).toBe("out");
+    expect(getStockStatus(item(0, 0))).toBe("out");
+  });
+
+  it("is low at or below the minimum", () => {
+    expect(getStockStatus(item(5, 5))).toBe("low");
+    expect(getStockStatus(item(2, 5))).toBe("low");
+  });
+
+  it("is ok above the minimum", () => {
+    expect(getStockStatus(item(6, 5))).toBe("ok");
   });
 });

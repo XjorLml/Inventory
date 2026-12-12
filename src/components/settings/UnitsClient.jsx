@@ -5,13 +5,14 @@ import { createSupabaseClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import PageHeader from "@/components/patterns/PageHeader";
+import FloatingAction from "@/components/patterns/FloatingAction";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDialogState } from "@/hooks/useDialogState";
 
-export default function UnitsClient({ units }) {
+export default function UnitsClient({ units, titleAs = "h1" }) {
   const supabase = createSupabaseClient();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -80,11 +81,13 @@ export default function UnitsClient({ units }) {
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold">Units</h2>
-        <Badge variant="secondary">{units.length} items</Badge>
-      </div>
+      <PageHeader
+        title="Units"
+        as={titleAs}
+        count={units.length}
+        noun="unit"
+        plural="units"
+      />
 
       {/* Empty state */}
       {units.length === 0 && (
@@ -128,16 +131,13 @@ export default function UnitsClient({ units }) {
         ))}
       </div>
 
-      {/* Floating Add Button */}
-      <button
+      <FloatingAction
+        label="Add unit"
         onClick={() => {
           setName("");
           openAdd();
         }}
-        className="fixed bottom-20 right-4 w-14 h-14 bg-primary text-primary-foreground rounded-full text-2xl shadow-lg flex items-center justify-center z-50"
-      >
-        +
-      </button>
+      />
 
       <FormDialog
         open={formOpen}

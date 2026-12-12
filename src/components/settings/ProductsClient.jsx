@@ -5,6 +5,8 @@ import { createSupabaseClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import PageHeader from "@/components/patterns/PageHeader";
+import FloatingAction from "@/components/patterns/FloatingAction";
 import { Input } from "@/components/ui/input";
 import { Search, ArrowUpDown } from "lucide-react";
 import { toast } from "sonner";
@@ -35,7 +37,7 @@ const REQUIRED_FIELDS = [
   { key: "unit_id", label: "Unit" },
 ];
 
-export default function ProductsClient({ products, categories, units }) {
+export default function ProductsClient({ products, categories, units, titleAs = "h1" }) {
   const supabase = createSupabaseClient();
   const router = useRouter();
 
@@ -206,10 +208,11 @@ export default function ProductsClient({ products, categories, units }) {
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-xl font-bold">Products</h2>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Products"
+        as={titleAs}
+        count={products.length}
+        actions={
           <div className="relative">
             <select
               value={sort}
@@ -222,9 +225,8 @@ export default function ProductsClient({ products, categories, units }) {
             </select>
             <ArrowUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
           </div>
-          <Badge variant="secondary">{products.length} items</Badge>
-        </div>
-      </div>
+        }
+      />
 
       {/* Search */}
       <div className="relative mb-4">
@@ -314,17 +316,7 @@ export default function ProductsClient({ products, categories, units }) {
         })}
       </div>
 
-      {/* Floating Add Button */}
-      <button
-        onClick={openAdd}
-        className={[
-          "fixed bottom-20 right-4 w-14 h-14",
-          "bg-primary text-primary-foreground rounded-full text-2xl",
-          "shadow-lg flex items-center justify-center",
-        ].join(" ")}
-      >
-        +
-      </button>
+      <FloatingAction label="Add product" onClick={openAdd} />
 
       {/* Form Dialog */}
       <FormDialog

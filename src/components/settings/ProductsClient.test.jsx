@@ -139,7 +139,7 @@ describe('ProductsClient CRUD Operations', () => {
   });
 
   describe('Create Operation', () => {
-    it('opens add dialog when + button clicked', async () => {
+    it('opens add dialog when the add button is clicked', async () => {
       const user = userEvent.setup();
       render(
         <ProductsClient
@@ -149,7 +149,7 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      const addButton = screen.getByText('+');
+      const addButton = screen.getByRole('button', { name: 'Add product' });
       await user.click(addButton);
 
       const dialog = screen.getByTestId('form-dialog');
@@ -173,7 +173,7 @@ describe('ProductsClient CRUD Operations', () => {
       );
 
       // Open add dialog
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
 
       // Fill form
       await user.type(screen.getByPlaceholderText('Product name'), 'New Product');
@@ -220,7 +220,7 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
 
       // The form validation requires category, unit, quantity, threshold
       // But let's just test the failure mode directly
@@ -451,7 +451,7 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
 
       await user.click(screen.getByText('Close')); // Our mock's close button

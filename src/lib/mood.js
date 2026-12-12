@@ -20,6 +20,15 @@ export function countStock(products = []) {
   return { out, low, ok: products.length - out - low };
 }
 
+export const STOCK_STATUSES = ["ok", "low", "out"];
+
+/** One item's status: "out" at zero, "low" at or below its minimum, else "ok". */
+export function getStockStatus(product) {
+  if (isOut(product)) return "out";
+  if (isLow(product)) return "low";
+  return "ok";
+}
+
 /** sad if anything has run out, worried if anything is low, otherwise happy. */
 export function getPantryMood(products = []) {
   const { out, low } = countStock(products);

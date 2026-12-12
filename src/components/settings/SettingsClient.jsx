@@ -7,6 +7,7 @@ import CategoriesClient from './CategoriesClient'
 import UnitsClient from './UnitsClient'
 import ReportBugForm from '@/components/qa/ReportBugForm'
 import ThemeToggle from '@/components/theme/ThemeToggle'
+import PageHeader from '@/components/patterns/PageHeader'
 
 const tabs = ['Products', 'Categories', 'Units', 'QA']
 
@@ -15,16 +16,16 @@ export default function SettingsClient({ products, categories, units }) {
 
   return (
     <div>
-      <h2 className="text-xl font-bold mb-4">Settings</h2>
+      <PageHeader title="Settings" />
 
       {/* Appearance */}
       <section
         aria-labelledby="appearance-heading"
         className="mb-6 rounded-card border bg-card p-4 shadow-card"
       >
-        <h3 id="appearance-heading" className="text-base font-semibold">
+        <h2 id="appearance-heading" className="text-base font-semibold">
           Appearance
-        </h3>
+        </h2>
         <p className="mt-0.5 mb-3 text-sm text-muted-foreground">
           Choose light, dark, or match your device.
         </p>
@@ -51,9 +52,10 @@ export default function SettingsClient({ products, categories, units }) {
       </div>
 
       {/* Tab content */}
-      {activeTab === 'Products'   && <ProductsClient   products={products}   categories={categories} units={units} />}
-      {activeTab === 'Categories' && <CategoriesClient categories={categories} />}
-      {activeTab === 'Units'      && <UnitsClient      units={units} />}
+      {/* Embedded under the Settings h1, so their titles are h2 */}
+      {activeTab === 'Products'   && <ProductsClient   titleAs="h2" products={products}   categories={categories} units={units} />}
+      {activeTab === 'Categories' && <CategoriesClient titleAs="h2" categories={categories} />}
+      {activeTab === 'Units'      && <UnitsClient      titleAs="h2" units={units} />}
       {activeTab === 'QA' && (
         <div>
           <div className="bg-card border rounded-xl p-4 mb-4 flex items-start gap-3">

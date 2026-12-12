@@ -30,7 +30,8 @@ export default function AppShell({ children }) {
       </header>
 
       {/* Page content */}
-      <main className="px-4 py-5 pb-24 max-w-lg mx-auto">{children}</main>
+      {/* Bottom padding clears the floating nav (see --nav-space in globals.css) */}
+      <main className="mx-auto max-w-lg px-4 pt-5 pb-[var(--nav-space)]">{children}</main>
 
       {/* Bottom navigation */}
       <BottomNav />

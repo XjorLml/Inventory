@@ -1,24 +1,27 @@
+import { Skeleton } from '@/components/ui/skeleton'
+import { LoadingScreen } from '@/components/patterns/skeletons'
+
 export default function AssistantLoading() {
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="h-7 w-32 bg-muted rounded-lg animate-pulse" />
+    <LoadingScreen label="Loading the assistant">
+      <div className="mb-3 flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
+        <Skeleton className="size-9 rounded-full" />
+        <div className="flex-1 space-y-1.5">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-3 w-48" />
+        </div>
       </div>
 
-      <div className="text-center py-10">
-        <div className="h-12 w-12 mx-auto mb-4 bg-muted rounded-full animate-pulse" />
-        <div className="h-4 w-56 mx-auto bg-muted rounded animate-pulse" />
-        <div className="h-3 w-40 mx-auto mt-2 bg-muted rounded animate-pulse" />
-
-        <div className="flex flex-col gap-2 max-w-xs mx-auto mt-6">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="bg-card border border-border rounded-xl px-4 py-3 h-11 animate-pulse"
-            />
+      <div className="flex flex-col items-center py-10 text-center">
+        <Skeleton className="size-14 rounded-2xl" />
+        <Skeleton className="mt-4 h-5 w-48" />
+        <Skeleton className="mt-2 h-4 w-56" />
+        <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-xl" />
           ))}
         </div>
       </div>
-    </div>
-  );
+    </LoadingScreen>
+  )
 }

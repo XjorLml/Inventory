@@ -129,13 +129,45 @@ describe("BottomNav", () => {
     },
   );
 
-  it("has proper navigation structure", () => {
+  it("is a labelled navigation landmark", () => {
     usePathname.mockReturnValue("/");
     render(<BottomNav />);
 
-    const nav = document.querySelector("nav");
-    expect(nav).toBeInTheDocument();
-    expect(nav).toHaveClass("fixed", "bottom-0", "bg-card/95");
-    expect(nav).toHaveAccessibleName("Main");
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/products", "Settings"],
+    ["/categories", "Settings"],
+    ["/units", "Settings"],
+    ["/low-stocks", "Home"],
+  ])("highlights the tab a page belongs to: %s -> %s", (path, label) => {
+    usePathname.mockReturnValue(path);
+    render(<BottomNav />);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(label);
+  });
+
+  it("does not treat a path that only starts with the same letters as a match", () => {
+    usePathname.mockReturnValue("/settings-old");
+    render(<BottomNav />);
+
+    expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+  });
+
+  it("slides the indicator under the current tab", () => {
+    usePathname.mockReturnValue("/assistant");
+    render(<BottomNav />);
+
+    // AI is the third tab
+    expect(screen.getByTestId("nav-indicator")).toHaveStyle({ transform: "translateX(200%)" });
+  });
+
+  it("hides the indicator when no tab matches", () => {
+    usePathname.mockReturnValue("/qa");
+    render(<BottomNav />);
+
+    expect(screen.queryByTestId("nav-indicator")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
   });
 });

@@ -70,3 +70,18 @@ export function getSeason(date = new Date(), config = SEASON) {
 export function getSeasonStatus(date = new Date(), config = SEASON) {
   return getSeason(date, config).status;
 }
+
+/**
+ * A short line for a season from getSeason: "It's rainy season",
+ * "Rainy season starts in 5 weeks", "Rainy season starts this week",
+ * or null when the season is off.
+ */
+export function seasonHeadline({ status, weeksUntilStart }) {
+  if (status === "during") return "It's rainy season";
+  if (status === "before") {
+    return weeksUntilStart <= 1
+      ? "Rainy season starts this week"
+      : `Rainy season starts in ${weeksUntilStart} weeks`;
+  }
+  return null;
+}
