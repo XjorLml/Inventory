@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { ArrowDown, Bot, CloudRain, ShoppingCart, TriangleAlert, Umbrella } from "lucide-react";
 import GoogleSignInButton from "@/app/login/GoogleSignInButton";
 import PhoneMockup from "@/components/welcome/PhoneMockup";
@@ -114,12 +113,20 @@ export default function WelcomePage() {
               <Logo markSize={34} wordmarkClassName="text-[1.625rem]" />
               <div className="flex items-center gap-2">
                 <ThemeMenu className="border-white/20 hover:bg-white/10" />
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-white/20 px-4 text-sm font-medium transition-colors outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/60"
-                >
-                  Sign in
-                </Link>
+                {/* Google is the only way in, so this goes straight there.
+                    It just says "Sign in"; screen readers also hear where it goes. */}
+                <Suspense fallback={null}>
+                  <GoogleSignInButton
+                    variant="outline"
+                    label={
+                      <>
+                        Sign in
+                        <span className="sr-only"> with Google</span>
+                      </>
+                    }
+                    className="border-white/20 hover:bg-white/10"
+                  />
+                </Suspense>
               </div>
             </div>
 

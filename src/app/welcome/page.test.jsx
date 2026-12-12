@@ -12,8 +12,8 @@ jest.mock("@/lib/season", () => ({
 }));
 
 jest.mock("@/app/login/GoogleSignInButton", () => {
-  function MockGoogleSignInButton({ label = "Sign in with Google" }) {
-    return <button>{label}</button>;
+  function MockGoogleSignInButton({ label = "Sign in with Google", variant = "google" }) {
+    return <button data-variant={variant}>{label}</button>;
   }
   return MockGoogleSignInButton;
 });
@@ -117,7 +117,7 @@ describe("WelcomePage", () => {
 
   it("puts a theme menu beside Sign in", () => {
     render(<WelcomePage />);
-    const signIn = screen.getByRole("link", { name: "Sign in" });
+    const signIn = screen.getByRole("button", { name: "Sign in with Google" });
     const themeMenu = screen.getByRole("button", { name: /^Theme/ });
     expect(signIn.parentElement).toContainElement(themeMenu);
     expect(themeMenu).toHaveAttribute("aria-haspopup", "menu");
@@ -172,12 +172,14 @@ describe("WelcomePage", () => {
     ).toHaveLength(2);
   });
 
-  it("links to the login page from the top bar", () => {
+  it("signs in with Google straight from the top bar, with no stop at /login", () => {
     render(<WelcomePage />);
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/login",
-    );
+    // It just reads "Sign in"; screen readers also hear "with Google"
+    const signIn = screen.getByRole("button", { name: "Sign in with Google" });
+    expect(signIn).toHaveAttribute("data-variant", "outline");
+    expect(signIn.querySelector(".sr-only")).toHaveTextContent("with Google");
+    expect(signIn.querySelector(".sr-only")).not.toHaveClass("sm:not-sr-only");
+    expect(document.querySelector('a[href="/login"]')).not.toBeInTheDocument();
   });
 
   it("describes the phone preview for screen readers", () => {
