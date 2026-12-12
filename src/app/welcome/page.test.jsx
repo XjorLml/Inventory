@@ -1,5 +1,7 @@
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import WelcomePage from "./page";
 import { getSeason } from "@/lib/season";
 
@@ -10,8 +12,8 @@ jest.mock("@/lib/season", () => ({
 }));
 
 jest.mock("@/app/login/GoogleSignInButton", () => {
-  function MockGoogleSignInButton({ label = "Sign in with Google" }) {
-    return <button>{label}</button>;
+  function MockGoogleSignInButton({ label = "Sign in with Google", variant = "google" }) {
+    return <button data-variant={variant}>{label}</button>;
   }
   return MockGoogleSignInButton;
 });
@@ -113,9 +115,54 @@ describe("WelcomePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("links 'See how it works' to the kit section", () => {
+  it("puts a theme menu beside Sign in", () => {
+    render(<WelcomePage />);
+    const signIn = screen.getByRole("button", { name: "Sign in with Google" });
+    const themeMenu = screen.getByRole("button", { name: /^Theme/ });
+    expect(signIn.parentElement).toContainElement(themeMenu);
+    expect(themeMenu).toHaveAttribute("aria-haspopup", "menu");
+    // The phone preview starts light, and follows the theme once it's known
+    expect(document.querySelector("[data-theme]")).toHaveAttribute("data-theme", "light");
+  });
+
+  it("flips the phone preview with the theme menu", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("pantry-theme", "dark");
+    render(
+      <ThemeProvider>
+        <WelcomePage />
+      </ThemeProvider>
+    );
+    const screenEl = () => document.querySelector("[data-theme]");
+    expect(screenEl()).toHaveAttribute("data-theme", "dark");
+
+    await user.click(screen.getByRole("button", { name: "Theme: Dark" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Light" }));
+    expect(screenEl()).toHaveAttribute("data-theme", "light");
+    expect(screenEl()).toHaveClass("light");
+
+    window.localStorage.clear();
+    document.documentElement.className = "";
+  });
+
+  it("links 'See how it works' to the kit section, which can take focus", () => {
     render(<WelcomePage />);
     expect(screen.getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "#kit");
+    expect(document.getElementById("kit")).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("glides down to the kit when 'See how it works' is clicked", async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(<WelcomePage />);
+
+    await user.click(screen.getByRole("link", { name: "See how it works" }));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(document.getElementById("kit")).toHaveFocus();
+    delete Element.prototype.scrollIntoView;
+    window.history.replaceState(null, "", "/");
   });
 
   it("offers Google sign-in in the hero and the closing call to action", () => {
@@ -125,12 +172,14 @@ describe("WelcomePage", () => {
     ).toHaveLength(2);
   });
 
-  it("links to the login page from the top bar", () => {
+  it("signs in with Google straight from the top bar, with no stop at /login", () => {
     render(<WelcomePage />);
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/login",
-    );
+    // It just reads "Sign in"; screen readers also hear "with Google"
+    const signIn = screen.getByRole("button", { name: "Sign in with Google" });
+    expect(signIn).toHaveAttribute("data-variant", "outline");
+    expect(signIn.querySelector(".sr-only")).toHaveTextContent("with Google");
+    expect(signIn.querySelector(".sr-only")).not.toHaveClass("sm:not-sr-only");
+    expect(document.querySelector('a[href="/login"]')).not.toBeInTheDocument();
   });
 
   it("describes the phone preview for screen readers", () => {

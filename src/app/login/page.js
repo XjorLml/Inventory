@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import GoogleSignInButton from "./GoogleSignInButton";
-import Bitbit from "@/components/mascot/Bitbit";
-import Wordmark from "@/components/brand/Wordmark";
+import Logo from "@/components/brand/Logo";
 import RainyNight from "@/components/brand/RainyNight";
 
 export const dynamic = "force-dynamic";
@@ -27,30 +26,30 @@ export default async function LoginPage({ searchParams }) {
         </Link>
       </div>
 
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-[max(4rem,env(safe-area-inset-bottom))] text-center">
-        <Bitbit pose="wave" size="lg" alt="" priority />
+      {/* People land here after signing out, after a failed sign-in, or from a
+          page that needs an account, so it's one small card, not a hero. */}
+      <main className="flex flex-1 items-center justify-center px-4 pt-6 pb-[max(4rem,env(safe-area-inset-bottom))]">
+        <div className="w-full max-w-sm rounded-[var(--radius-card)] border border-white/10 bg-card/90 p-6 shadow-overlay backdrop-blur-md sm:p-8">
+          <Logo markSize={36} wordmarkClassName="text-[1.75rem]" />
 
-        <div className="space-y-3">
-          <h1>
-            <Wordmark className="text-5xl" />
-          </h1>
-          <p className="text-lg text-muted-foreground">Stock up before the rain.</p>
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            className="max-w-xs rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
-          >
-            Sign-in didn&apos;t finish. Please try again.
+          <h1 className="mt-6 text-2xl font-bold tracking-tight">Welcome back</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Sign in to see your stock list.
           </p>
-        )}
 
-        <div className="flex flex-col items-center gap-3">
-          <Suspense fallback={null}>
-            <GoogleSignInButton className="shadow-raised" />
+          {error && (
+            <p
+              role="alert"
+              className="mt-5 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger"
+            >
+              Sign-in didn&apos;t finish. Please try again.
+            </p>
+          )}
+
+          <Suspense fallback={<div aria-hidden="true" className="mt-6 min-h-12" />}>
+            <GoogleSignInButton className="mt-6 w-full justify-center" />
           </Suspense>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-3 text-center text-xs text-muted-foreground">
             No new password, just your Google account.
           </p>
         </div>

@@ -32,15 +32,22 @@ async function renderLogin(params = {}) {
 }
 
 describe("LoginPage", () => {
-  it("names the page with the Pantry wordmark and tagline", async () => {
+  it("is one small card: the logo, a welcome and Google sign-in", async () => {
     await renderLogin();
-    expect(screen.getByRole("heading", { level: 1, name: "Pantry" })).toBeInTheDocument();
-    expect(screen.getByText("Stock up before the rain.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Welcome back" })).toBeInTheDocument();
+    expect(screen.getByText("Sign in to see your stock list.")).toBeInTheDocument();
+    expect(screen.getByText("Pantry")).toBeInTheDocument();
+    // No big mascot or tagline any more; Bitbit's head sits in the logo
+    const images = document.querySelectorAll("img");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute("src", "/mascot/bitbit-head.webp");
+    expect(screen.queryByText("Stock up before the rain.")).not.toBeInTheDocument();
   });
 
   it("offers Google sign-in", async () => {
     await renderLogin();
     expect(screen.getByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
+    expect(screen.getByText("No new password, just your Google account.")).toBeInTheDocument();
   });
 
   it("links back to the public home page", async () => {

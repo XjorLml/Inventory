@@ -8,6 +8,7 @@ import ListGroup from "@/components/patterns/ListGroup";
 import SortSelect from "@/components/patterns/SortSelect";
 import StockRow from "@/components/stock/StockRow";
 import CategoryChips from "@/components/stock/CategoryChips";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import { buttonVariants } from "@/components/ui/button";
 import { getPantryMood } from "@/lib/mood";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,9 @@ const noop = () => {};
  * screen readers get its label instead.
  */
 export default function PhoneMockup() {
+  const { resolvedTheme } = useTheme();
+  const screenTheme = resolvedTheme ?? "light";
+
   return (
     <div
       role="img"
@@ -66,8 +70,12 @@ export default function PhoneMockup() {
         aria-hidden="true"
         className="relative rounded-[2.75rem] bg-popover p-2.5 shadow-2xl shadow-black/50 ring-1 ring-white/15"
       >
-        {/* Screen: always the light theme, so it stands out on the dark hero */}
-        <div className="light overflow-hidden rounded-[2.25rem] bg-background text-foreground">
+        {/* Screen: the visitor's theme, so the switch in the top bar visibly
+            does something on the always-dark hero. Light until hydrated. */}
+        <div
+          data-theme={screenTheme}
+          className={cn(screenTheme, "overflow-hidden rounded-[2.25rem] bg-background text-foreground")}
+        >
           {/* 360px wide, zoomed to the screen: 240px, then 270px from sm */}
           <div className="w-[360px] [zoom:0.6667] sm:[zoom:0.75]">
             <div className="flex justify-center bg-card pt-3 pb-1.5">

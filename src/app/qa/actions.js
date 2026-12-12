@@ -20,7 +20,7 @@ function getRepo() {
   const owner = process.env.GITHUB_OWNER;
   const repo = process.env.GITHUB_REPO;
   if (owner && repo) return { owner, repo };
-  return { owner: "XjorLml", repo: "inventory" };
+  return { owner: "XjorLml", repo: "pantry" };
 }
 
 function generateFingerprint(testName, stackTrace) {

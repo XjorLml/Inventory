@@ -1,8 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { ArrowDown, Bot, CloudRain, ShoppingCart, TriangleAlert, Umbrella } from "lucide-react";
 import GoogleSignInButton from "@/app/login/GoogleSignInButton";
 import PhoneMockup from "@/components/welcome/PhoneMockup";
+import ScrollLink from "@/components/welcome/ScrollLink";
+import ThemeMenu from "@/components/theme/ThemeMenu";
 import Bitbit from "@/components/mascot/Bitbit";
 import Logo from "@/components/brand/Logo";
 import RainBackdrop from "@/components/brand/RainBackdrop";
@@ -108,14 +109,25 @@ export default function WelcomePage() {
 
           <div className={CONTAINER}>
             {/* Top bar */}
-            <div className="flex items-center justify-between py-4">
+            <div className="flex items-center justify-between gap-3 py-4">
               <Logo markSize={34} wordmarkClassName="text-[1.625rem]" />
-              <Link
-                href="/login"
-                className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-white/20 px-4 text-sm font-medium transition-colors outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/60"
-              >
-                Sign in
-              </Link>
+              <div className="flex items-center gap-2">
+                <ThemeMenu className="border-white/20 hover:bg-white/10" />
+                {/* Google is the only way in, so this goes straight there.
+                    It just says "Sign in"; screen readers also hear where it goes. */}
+                <Suspense fallback={null}>
+                  <GoogleSignInButton
+                    variant="outline"
+                    label={
+                      <>
+                        Sign in
+                        <span className="sr-only"> with Google</span>
+                      </>
+                    }
+                    className="border-white/20 hover:bg-white/10"
+                  />
+                </Suspense>
+              </div>
             </div>
 
             <div className="grid items-center gap-16 pt-10 pb-24 md:grid-cols-[1.15fr_1fr] md:gap-10 md:pt-14 md:pb-28">
@@ -153,13 +165,18 @@ export default function WelcomePage() {
                       className="border-transparent px-6 shadow-overlay"
                     />
                   </Suspense>
-                  <a
+                  {/* Glides down to the kit; the arrow dips on hover to say so */}
+                  <ScrollLink
                     href="#kit"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
+                    className="group inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
                   >
                     See how it works
-                    <ArrowDown size={16} aria-hidden="true" />
-                  </a>
+                    <ArrowDown
+                      size={16}
+                      aria-hidden="true"
+                      className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-y-0.5"
+                    />
+                  </ScrollLink>
                 </div>
 
                 <p className={`${ENTER} motion-safe:delay-300 mt-4 text-xs text-muted-foreground`}>
@@ -185,7 +202,8 @@ export default function WelcomePage() {
         </section>
 
         {/* The typhoon kit: the product, shown with its own rows */}
-        <section id="kit" className="scroll-mt-4 bg-background py-20 sm:py-24">
+        {/* tabIndex -1: "See how it works" moves focus here */}
+        <section id="kit" tabIndex={-1} className="scroll-mt-4 bg-background py-20 outline-none sm:py-24">
           <div className={`${CONTAINER} grid gap-12 md:grid-cols-2 md:items-center md:gap-16`}>
             <div>
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
