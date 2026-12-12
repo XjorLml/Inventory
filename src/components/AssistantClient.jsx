@@ -3,8 +3,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import Bitbit from "@/components/mascot/Bitbit";
+import Image from "next/image";
 import {
-  Bot,
   Send,
   Square,
   RotateCcw,
@@ -12,6 +13,7 @@ import {
   ChefHat,
   ShoppingCart,
   TriangleAlert,
+  Umbrella,
 } from "lucide-react";
 
 const SUGGESTIONS = [
@@ -23,19 +25,25 @@ const SUGGESTIONS = [
   {
     Icon: ShoppingCart,
     label: "What should I buy?",
-    prompt: "Based on my inventory and what's running low, what should I buy next?",
+    prompt: "Based on my pantry and what's running low, what should I buy next?",
   },
   {
     Icon: TriangleAlert,
     label: "Running low",
     prompt: "Which items are running low and need restocking?",
   },
+  {
+    Icon: Umbrella,
+    label: "Am I ready for the rains?",
+    prompt:
+      "Is my pantry ready for the rainy season? Check my emergency supplies and tell me what to stock up on before the habagat.",
+  },
 ];
 
 const SCROLL_THRESHOLD = 80;
 
-export default function AssistantClient() {
-  const [messages, setMessages] = useState([]);
+export default function AssistantClient({ initialMessages = [] } = {}) {
+  const [messages, setMessages] = useState(initialMessages);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [nearBottom, setNearBottom] = useState(true);
@@ -162,16 +170,17 @@ export default function AssistantClient() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-9rem)]">
-      {/* Chat header */}
-      <div className="flex items-center gap-3 bg-white border rounded-xl px-3 py-2.5 mb-3 shrink-0">
-        <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-          <Bot className="w-5 h-5 text-green-600" />
-        </div>
+    // Fills the space between the header and the floating nav (1.25rem = main's top padding)
+    <div className="flex flex-col h-[calc(100dvh_-_var(--header-h)_-_var(--nav-space)_-_1.25rem)]">
+      {/* Chat header: Bitbit is the assistant */}
+      <div className="mb-3 flex shrink-0 items-center gap-3 rounded-card border bg-card py-2 pr-2 pl-3 shadow-card">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10">
+          <Image src="/mascot/bitbit-head.webp" alt="" width={34} height={34} />
+        </span>
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-sm leading-tight">Assistant</p>
-          <p className="text-xs text-zinc-400 truncate">
-            Knows your inventory — cooking, buying & restocking
+          <h1 className="text-lg leading-tight font-semibold">Bitbit</h1>
+          <p className="text-xs text-muted-foreground truncate">
+            Knows your pantry: cooking, buying and restocking
           </p>
         </div>
         {hasMessages && (
@@ -183,7 +192,7 @@ export default function AssistantClient() {
             aria-label="Start a new conversation"
             title="Start a new conversation"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="size-5" aria-hidden="true" />
           </Button>
         )}
       </div>
@@ -195,17 +204,15 @@ export default function AssistantClient() {
           onScroll={handleScroll}
           role="log"
           aria-live="polite"
-          aria-label="Conversation with the assistant"
+          aria-label="Conversation with Bitbit"
           className="h-full overflow-y-auto flex flex-col gap-2.5 px-0.5 py-1"
         >
           {!hasMessages ? (
             /* Empty state */
             <div className="flex-1 flex flex-col items-center justify-center text-center px-2">
-              <div className="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center mb-4">
-                <Bot className="w-7 h-7 text-green-600" />
-              </div>
-              <h3 className="font-bold">Your inventory assistant</h3>
-              <p className="text-sm text-zinc-400 mt-1 mb-6 max-w-[16rem]">
+              <Bitbit mood="happy" size="sm" alt="" className="mb-3" />
+              <h2 className="text-xl font-semibold">Your pantry assistant</h2>
+              <p className="text-sm text-muted-foreground mt-1 mb-6 max-w-[16rem]">
                 Ask about meals you can make, what to buy next, or what needs restocking.
               </p>
               <div className="grid gap-2 w-full max-w-xs">
@@ -213,11 +220,11 @@ export default function AssistantClient() {
                   <button
                     key={label}
                     onClick={() => send(prompt)}
-                    className="flex items-center gap-3 bg-white border rounded-xl px-4 py-3 text-left
-                               hover:border-green-400 hover:bg-green-50/50 transition-colors
-                               focus-visible:outline-none focus-visible:border-green-500"
+                    className="flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] border bg-card px-4 py-3 text-left shadow-card
+                               transition-colors hover:border-primary/40 hover:bg-primary/5 motion-safe:active:scale-[0.98]
+                               focus-visible:outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
                   >
-                    <Icon className="w-4 h-4 text-green-600 shrink-0" />
+                    <Icon className="size-5 text-primary shrink-0" aria-hidden="true" />
                     <span className="text-sm font-medium">{label}</span>
                   </button>
                 ))}
@@ -230,13 +237,15 @@ export default function AssistantClient() {
               return (
                 <div
                   key={i}
+                  data-role={m.role}
+                  data-state={m.error ? "error" : undefined}
                   className={
                     m.role === "user"
-                      ? "self-end max-w-[85%] bg-green-600 text-white rounded-2xl rounded-br-md px-3.5 py-2 text-sm whitespace-pre-wrap animate-in fade-in slide-in-from-bottom-1 duration-200"
+                      ? "self-end max-w-[85%] bg-primary text-primary-foreground rounded-2xl rounded-br-md px-3.5 py-2 text-sm whitespace-pre-wrap animate-in fade-in slide-in-from-bottom-1 duration-200"
                       : `self-start max-w-[85%] rounded-2xl rounded-bl-md px-3.5 py-2 text-sm whitespace-pre-wrap animate-in fade-in slide-in-from-bottom-1 duration-200 ${
                           m.error
-                            ? "bg-red-50 border border-red-200 text-red-700"
-                            : "bg-white border"
+                            ? "bg-danger-soft border border-danger/30 text-danger"
+                            : "bg-card border"
                         }`
                   }
                 >
@@ -253,11 +262,12 @@ export default function AssistantClient() {
           <button
             onClick={scrollToBottom}
             aria-label="Scroll to latest message"
-            className="absolute bottom-3 right-2 w-8 h-8 rounded-full bg-white border shadow-md
-                       flex items-center justify-center text-zinc-500 hover:text-zinc-700
-                       transition-colors animate-in fade-in zoom-in duration-150"
+            className="absolute bottom-3 right-2 flex size-11 items-center justify-center rounded-full border bg-card
+                       text-muted-foreground shadow-raised transition-colors hover:text-foreground
+                       outline-none focus-visible:ring-3 focus-visible:ring-ring/60
+                       motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in motion-safe:duration-150"
           >
-            <ArrowDown className="w-4 h-4" />
+            <ArrowDown className="size-5" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -268,7 +278,7 @@ export default function AssistantClient() {
           e.preventDefault();
           send();
         }}
-        className="shrink-0 mt-3 flex items-end gap-2 bg-white border rounded-2xl p-1.5 shadow-sm
+        className="shrink-0 mt-3 flex items-end gap-2 rounded-[20px] border bg-card p-1.5 shadow-raised
                    focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-colors"
       >
         <Textarea
@@ -280,10 +290,10 @@ export default function AssistantClient() {
           }}
           onKeyDown={handleKeyDown}
           rows={1}
-          placeholder="Ask about your inventory…"
+          placeholder="Ask Bitbit about your pantry…"
           disabled={streaming}
           aria-label="Ask the AI assistant"
-          className="border-0 rounded-xl min-h-9 max-h-[7.5rem] resize-none py-2 focus-visible:ring-0 focus-visible:border-0 bg-transparent"
+          className="border-0 rounded-[14px] min-h-11 max-h-[7.5rem] resize-none py-2.5 focus-visible:ring-0 focus-visible:border-0 bg-transparent"
         />
         {streaming ? (
           <Button
@@ -293,9 +303,9 @@ export default function AssistantClient() {
             onClick={stop}
             aria-label="Stop generating"
             title="Stop generating"
-            className="rounded-xl size-9 shrink-0"
+            className="size-11 shrink-0 rounded-[14px]"
           >
-            <Square className="w-3.5 h-3.5 fill-current" />
+            <Square className="size-4 fill-current" aria-hidden="true" />
           </Button>
         ) : (
           <Button
@@ -304,9 +314,9 @@ export default function AssistantClient() {
             disabled={!input.trim()}
             aria-label="Send message"
             title="Send message"
-            className="rounded-xl size-9 shrink-0"
+            className="size-11 shrink-0 rounded-[14px]"
           >
-            <Send className="w-4 h-4" />
+            <Send className="size-5" aria-hidden="true" />
           </Button>
         )}
       </form>
@@ -316,11 +326,11 @@ export default function AssistantClient() {
 
 function TypingDots() {
   return (
-    <span className="flex items-center gap-1 py-1" aria-label="Assistant is typing">
+    <span className="flex items-center gap-1 py-1" role="img" aria-label="Bitbit is typing">
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
-          className="w-1.5 h-1.5 bg-zinc-400 rounded-full animate-bounce"
+          className="w-1.5 h-1.5 bg-muted-foreground rounded-full motion-safe:animate-bounce"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}

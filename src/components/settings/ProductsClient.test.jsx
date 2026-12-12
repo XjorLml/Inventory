@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProductsClient from './ProductsClient';
 
@@ -24,7 +24,7 @@ jest.mock('sonner', () => ({
 
 jest.mock('@/components/ui/FormDialog', () => ({
   FormDialog: ({ children, ...props }) => (
-    <div data-testid="form-dialog" data-open={props.open}>
+    <div data-testid="form-dialog" data-open={props.open} hidden={!props.open}>
       <h2>{props.title}</h2>
       <button onClick={props.onSubmit}>{props.submitLabel}</button>
       <button onClick={props.onOpenChange}>Close</button>
@@ -109,8 +109,50 @@ describe('ProductsClient CRUD Operations', () => {
 
       expect(screen.getByText('Rice')).toBeInTheDocument();
       expect(screen.getByText('Sugar')).toBeInTheDocument();
-      expect(screen.getByText(/🏷️ Grains/)).toBeInTheDocument();
-      expect(screen.getByText(/50\s*kg/)).toBeInTheDocument();
+      const riceRow = screen.getByText('Rice').closest('li');
+      expect(within(riceRow).getByText('Grains')).toBeInTheDocument();
+      expect(within(riceRow).getByText(/50\s*kg/)).toBeInTheDocument();
+      expect(within(riceRow).getByText('Min 10')).toBeInTheDocument();
+    });
+
+    it('marks low items with a status pill and leaves the rest plain', () => {
+      render(
+        <ProductsClient
+          products={sampleProducts}
+          categories={sampleCategories}
+          units={sampleUnits}
+        />
+      );
+
+      const sugarRow = screen.getByText('Sugar').closest('li');
+      expect(sugarRow).toHaveAttribute('data-stock', 'low');
+      expect(within(sugarRow).getByText('Low stock')).toBeInTheDocument();
+
+      const riceRow = screen.getByText('Rice').closest('li');
+      expect(riceRow).toHaveAttribute('data-stock', 'ok');
+      expect(within(riceRow).queryByText(/stock/i)).not.toBeInTheDocument();
+    });
+
+    it('labels the search box and the form fields', () => {
+      // With the form open: a closed dialog is hidden
+      render(
+        <ProductsClient
+          products={sampleProducts}
+          categories={sampleCategories}
+          units={sampleUnits}
+          openAddOnLoad
+        />
+      );
+
+      expect(screen.getByLabelText('Search products')).toHaveAttribute('placeholder', 'Search products…');
+      expect(screen.getByRole('combobox', { name: 'Sort products' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Name')).toHaveAttribute('placeholder', 'Product name');
+      expect(screen.getByRole('combobox', { name: 'Category' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Unit' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Quantity')).toBeInTheDocument();
+      expect(screen.getByLabelText('Low stock at')).toHaveAccessibleDescription(
+        'Bitbit warns you when the quantity is at or below this number.'
+      );
     });
 
     it('shows empty state when no products', () => {
@@ -123,6 +165,24 @@ describe('ProductsClient CRUD Operations', () => {
       );
 
       expect(screen.getByText('No products yet')).toBeInTheDocument();
+    });
+
+    it('adds the first product from the empty state', async () => {
+      const user = userEvent.setup();
+      render(
+        <ProductsClient
+          products={[]}
+          categories={sampleCategories}
+          units={sampleUnits}
+        />
+      );
+
+      // No search, sort or add button in the header with nothing to list
+      expect(screen.queryByPlaceholderText('Search products…')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add product' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Add your first product' }));
+      expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
     });
 
     it('displays product count badge', () => {
@@ -138,8 +198,41 @@ describe('ProductsClient CRUD Operations', () => {
     });
   });
 
+  describe('Opening the form from a link', () => {
+    afterEach(() => window.history.replaceState(null, '', '/'));
+
+    it('opens the add form when openAddOnLoad is set, then drops ?add=1', () => {
+      window.history.replaceState(null, '', '/products?add=1');
+      render(
+        <ProductsClient
+          products={sampleProducts}
+          categories={sampleCategories}
+          units={sampleUnits}
+          openAddOnLoad
+        />
+      );
+
+      expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
+      expect(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add product' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/products');
+      expect(window.location.search).toBe('');
+    });
+
+    it('starts closed without it', () => {
+      render(
+        <ProductsClient
+          products={sampleProducts}
+          categories={sampleCategories}
+          units={sampleUnits}
+        />
+      );
+
+      expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'false');
+    });
+  });
+
   describe('Create Operation', () => {
-    it('opens add dialog when + button clicked', async () => {
+    it('opens add dialog when the add button is clicked', async () => {
       const user = userEvent.setup();
       render(
         <ProductsClient
@@ -149,12 +242,12 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      const addButton = screen.getByText('+');
+      const addButton = screen.getByRole('button', { name: 'Add product' });
       await user.click(addButton);
 
       const dialog = screen.getByTestId('form-dialog');
       expect(dialog).toHaveAttribute('data-open', 'true');
-      expect(screen.getByRole('button', { name: 'Add Product' })).toBeInTheDocument();
+      expect(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add product' })).toBeInTheDocument();
     });
 
     it('creates a new product successfully', async () => {
@@ -173,7 +266,7 @@ describe('ProductsClient CRUD Operations', () => {
       );
 
       // Open add dialog
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
 
       // Fill form
       await user.type(screen.getByPlaceholderText('Product name'), 'New Product');
@@ -189,7 +282,7 @@ describe('ProductsClient CRUD Operations', () => {
       await user.type(screen.getByPlaceholderText('Low stock threshold'), '20');
 
       // Submit
-      await user.click(screen.getByRole('button', { name: 'Add Product' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add product' }));
 
       await waitFor(() => {
         expect(mockInsert).toHaveBeenCalledWith({
@@ -203,6 +296,7 @@ describe('ProductsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Product added');
     });
 
     it('shows error on create failure', async () => {
@@ -220,13 +314,13 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
 
       // The form validation requires category, unit, quantity, threshold
       // But let's just test the failure mode directly
       // Actually the test expects error - fill just name to trigger missing field validation
       await user.type(screen.getByPlaceholderText('Product name'), 'Test');
-      await user.click(screen.getByRole('button', { name: 'Add Product' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add product' }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalled();
@@ -245,10 +339,9 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      const editButtons = screen.getAllByText('✏️ Edit');
-      await user.click(editButtons[0]); // first product (Rice)
+      await user.click(screen.getByRole('button', { name: 'Edit Rice' }));
 
-      expect(screen.getByText('Edit Product')).toBeInTheDocument();
+      expect(screen.getByText('Edit product')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('Product name')).toHaveValue('Rice');
     });
 
@@ -270,15 +363,14 @@ describe('ProductsClient CRUD Operations', () => {
       );
 
       // Open edit dialog
-      const editButtons = screen.getAllByText('✏️ Edit');
-      await user.click(editButtons[0]); // Rice
+      await user.click(screen.getByRole('button', { name: 'Edit Rice' }));
 
       // Modify form
       await user.clear(screen.getByPlaceholderText('Product name'));
       await user.type(screen.getByPlaceholderText('Product name'), 'Updated Rice');
 
       // Submit
-      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith({
@@ -363,7 +455,34 @@ describe('ProductsClient CRUD Operations', () => {
 
       await user.type(screen.getByPlaceholderText('Search products…'), 'xyzzy');
 
-      expect(screen.getByText(/No products match/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'No products match "xyzzy"' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Clear search' }));
+      expect(screen.getByPlaceholderText('Search products…')).toHaveValue('');
+      expect(screen.getByText('Rice')).toBeInTheDocument();
+      expect(screen.getByText('Sugar')).toBeInTheDocument();
+    });
+  });
+
+  describe('Switching between edit and add', () => {
+    it('opens a blank add form after an edit was cancelled', async () => {
+      const user = userEvent.setup();
+      render(
+        <ProductsClient
+          products={sampleProducts}
+          categories={sampleCategories}
+          units={sampleUnits}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Edit Rice' }));
+      expect(screen.getByPlaceholderText('Product name')).toHaveValue('Rice');
+      await user.click(screen.getByText('Close'));
+
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
+      expect(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add product' })).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Product name')).toHaveValue('');
+      expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('');
     });
   });
 
@@ -378,12 +497,11 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      const deleteButtons = screen.getAllByText('🗑️ Delete');
-      await user.click(deleteButtons[0]); // first product (Rice)
+      await user.click(screen.getByRole('button', { name: 'Delete Rice' }));
 
       const dialog = screen.getByTestId('confirm-dialog');
       expect(dialog).toHaveAttribute('data-open', 'true');
-      expect(screen.getByText('Delete Product')).toBeInTheDocument();
+      expect(screen.getByText('Delete product')).toBeInTheDocument();
       expect(screen.getByText(/Are you sure you want to delete "Rice"/)).toBeInTheDocument();
     });
 
@@ -405,8 +523,7 @@ describe('ProductsClient CRUD Operations', () => {
       );
 
       // Open delete confirmation
-      const deleteButtons = screen.getAllByText('🗑️ Delete');
-      await user.click(deleteButtons[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete Rice' }));
 
       // Confirm deletion
       await user.click(screen.getByText('Confirm'));
@@ -416,6 +533,7 @@ describe('ProductsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Product deleted');
     });
 
     it('closes delete dialog on cancel', async () => {
@@ -428,8 +546,7 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      const delButtons = screen.getAllByText('🗑️ Delete');
-      await user.click(delButtons[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete Rice' }));
       expect(screen.getByTestId('confirm-dialog')).toHaveAttribute('data-open', 'true');
 
       await user.click(screen.getByText('Cancel')); // onOpenChange handler
@@ -451,7 +568,7 @@ describe('ProductsClient CRUD Operations', () => {
         />
       );
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add product' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
 
       await user.click(screen.getByText('Close')); // Our mock's close button

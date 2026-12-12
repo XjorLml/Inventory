@@ -48,7 +48,7 @@ describe("BottomNav", () => {
     render(<BottomNav />);
 
     const assistantLink = screen.getByText("AI").closest("a");
-    expect(assistantLink).toHaveClass("text-green-600");
+    expect(assistantLink).toHaveAttribute("aria-current", "page");
   });
 
   it("marks home link as active when on home page", () => {
@@ -56,7 +56,7 @@ describe("BottomNav", () => {
     render(<BottomNav />);
 
     const homeLink = screen.getByText("Home").closest("a");
-    expect(homeLink).toHaveClass("text-green-600");
+    expect(homeLink).toHaveAttribute("aria-current", "page");
   });
 
   it("marks shopping link as active when on shopping list page", () => {
@@ -64,7 +64,7 @@ describe("BottomNav", () => {
     render(<BottomNav />);
 
     const shoppingLink = screen.getByText("Shopping").closest("a");
-    expect(shoppingLink).toHaveClass("text-green-600");
+    expect(shoppingLink).toHaveAttribute("aria-current", "page");
   });
 
   it("marks shopping link as active when on shopping item detail page", () => {
@@ -72,7 +72,7 @@ describe("BottomNav", () => {
     render(<BottomNav />);
 
     const shoppingLink = screen.getByText("Shopping").closest("a");
-    expect(shoppingLink).toHaveClass("text-green-600");
+    expect(shoppingLink).toHaveAttribute("aria-current", "page");
   });
 
   it("marks settings link as active when on settings page", () => {
@@ -80,7 +80,7 @@ describe("BottomNav", () => {
     render(<BottomNav />);
 
     const settingsLink = screen.getByText("Settings").closest("a");
-    expect(settingsLink).toHaveClass("text-green-600");
+    expect(settingsLink).toHaveAttribute("aria-current", "page");
   });
 
   it("marks settings link as active when on products settings page", () => {
@@ -88,7 +88,7 @@ describe("BottomNav", () => {
     render(<BottomNav />);
 
     const settingsLink = screen.getByText("Settings").closest("a");
-    expect(settingsLink).toHaveClass("text-green-600");
+    expect(settingsLink).toHaveAttribute("aria-current", "page");
   });
 
   it("marks links as inactive when not on that page", () => {
@@ -98,10 +98,10 @@ describe("BottomNav", () => {
     const homeLink = screen.getByText("Home").closest("a");
     const settingsLink = screen.getByText("Settings").closest("a");
 
-    expect(homeLink).not.toHaveClass("text-green-600");
-    expect(homeLink).toHaveClass("text-zinc-400");
-    expect(settingsLink).not.toHaveClass("text-green-600");
-    expect(settingsLink).toHaveClass("text-zinc-400");
+    expect(homeLink).not.toHaveAttribute("aria-current");
+    expect(homeLink).toHaveClass("text-muted-foreground");
+    expect(settingsLink).not.toHaveAttribute("aria-current");
+    expect(settingsLink).toHaveClass("text-muted-foreground");
   });
 
   it("renders correct hrefs for each link", () => {
@@ -129,12 +129,44 @@ describe("BottomNav", () => {
     },
   );
 
-  it("has proper navigation structure", () => {
+  it("is a labelled navigation landmark", () => {
     usePathname.mockReturnValue("/");
     render(<BottomNav />);
 
-    const nav = document.querySelector("nav");
-    expect(nav).toBeInTheDocument();
-    expect(nav).toHaveClass("fixed", "bottom-0", "bg-white");
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/products", "Settings"],
+    ["/categories", "Settings"],
+    ["/units", "Settings"],
+  ])("highlights the tab a page belongs to: %s -> %s", (path, label) => {
+    usePathname.mockReturnValue(path);
+    render(<BottomNav />);
+
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(label);
+  });
+
+  it("does not treat a path that only starts with the same letters as a match", () => {
+    usePathname.mockReturnValue("/settings-old");
+    render(<BottomNav />);
+
+    expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
+  });
+
+  it("slides the indicator under the current tab", () => {
+    usePathname.mockReturnValue("/assistant");
+    render(<BottomNav />);
+
+    // AI is the third tab
+    expect(screen.getByTestId("nav-indicator")).toHaveStyle({ transform: "translateX(200%)" });
+  });
+
+  it("hides the indicator when no tab matches", () => {
+    usePathname.mockReturnValue("/qa");
+    render(<BottomNav />);
+
+    expect(screen.queryByTestId("nav-indicator")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
   });
 });

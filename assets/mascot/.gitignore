@@ -1,0 +1,4 @@
+# Bitbit source art (about 2 MB a sticker) stays out of git; the app
+# uses the WebP stickers that scripts/build-brand-assets.mjs makes from it.
+*.png
+*:Zone.Identifier

@@ -3,6 +3,7 @@
 import { useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
+import SigningIn from "@/components/brand/SigningIn";
 
 function CallbackHandler() {
   const searchParams = useSearchParams();
@@ -28,17 +29,13 @@ function CallbackHandler() {
     });
   }, [searchParams]);
 
-  return (
-    <p className="text-zinc-500 text-sm">Signing you in...</p>
-  );
+  return <SigningIn />;
 }
 
 export default function AuthCallbackPage() {
   return (
-    <div className="flex items-center justify-center min-h-[50vh]">
-      <Suspense fallback={<p className="text-zinc-500 text-sm">Loading...</p>}>
-        <CallbackHandler />
-      </Suspense>
-    </div>
+    <Suspense fallback={<SigningIn />}>
+      <CallbackHandler />
+    </Suspense>
   );
 }

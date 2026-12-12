@@ -12,7 +12,7 @@ describe('Badge', () => {
   });
 
   it('renders with all variants', () => {
-    const variants = ['default', 'secondary', 'destructive', 'outline', 'ghost', 'link'];
+    const variants = ['default', 'secondary', 'destructive', 'warning', 'success', 'outline', 'ghost', 'link'];
 
     variants.forEach(variant => {
       const { unmount } = render(<Badge variant={variant}>{variant}</Badge>);
@@ -63,7 +63,15 @@ describe('badgeVariants', () => {
 
     expect(defaultVariant).toContain('bg-primary');
     expect(defaultVariant).toContain('text-primary-foreground');
-    expect(destructiveVariant).toContain('bg-destructive/10');
+    expect(destructiveVariant).toContain('bg-danger-soft');
+    expect(destructiveVariant).toContain('text-danger');
     expect(linkVariant).toContain('underline-offset-4');
+  });
+
+  it('has warning and success variants for stock status', () => {
+    expect(badgeVariants({ variant: 'warning' })).toContain('bg-warning-soft');
+    expect(badgeVariants({ variant: 'warning' })).toContain('text-warning');
+    expect(badgeVariants({ variant: 'success' })).toContain('bg-success-soft');
+    expect(badgeVariants({ variant: 'success' })).toContain('text-success');
   });
 });

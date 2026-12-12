@@ -1,20 +1,43 @@
-import { Bot, LayoutDashboard, Settings, ShoppingCart } from "lucide-react";
+"use client";
 
-// Sample data for the preview; mirrors the real stock list (HomeClient)
-const CHIPS = [
-  ["All", 12],
-  ["Pantry", 5],
-  ["Dairy", 3],
-  ["Cleaning", 4],
-];
+import { Bot, LayoutDashboard, Plus, Settings, ShoppingCart } from "lucide-react";
+import Logo from "@/components/brand/Logo";
+import Bitbit from "@/components/mascot/Bitbit";
+import PageHeader from "@/components/patterns/PageHeader";
+import ListGroup from "@/components/patterns/ListGroup";
+import SortSelect from "@/components/patterns/SortSelect";
+import StockRow from "@/components/stock/StockRow";
+import CategoryChips from "@/components/stock/CategoryChips";
+import { buttonVariants } from "@/components/ui/button";
+import { getPantryMood } from "@/lib/mood";
+import { cn } from "@/lib/utils";
 
+const item = (id, name, quantity, min, category, unit) => ({
+  id,
+  name,
+  quantity,
+  low_stock_threshold: min,
+  categories: { name: category },
+  units: { name: unit },
+});
+
+// A sample pantry, drawn with the stock list's own components (header,
+// chips, rows), so the preview can't drift from the app
 const ROWS = [
-  { name: "Rice", qty: "4 kg" },
-  { name: "Eggs", qty: "2 pcs", low: true },
-  { name: "Milk", qty: "1 L" },
-  { name: "Coffee", qty: "1 bag" },
-  { name: "Dish soap", qty: "3 bottles" },
+  item("w", "Bottled water", 18, 12, "Emergency", "bottles"),
+  item("c", "Candles", 2, 6, "Emergency", "pcs"),
+  item("r", "Rice", 4, 2, "Grains", "kg"),
+  item("s", "Sardines", 5, 3, "Canned goods", "cans"),
 ];
+
+const CHIPS = [
+  { name: "All", count: 12 },
+  { name: "Emergency", count: 5, emergency: true, short: 1 },
+  { name: "Grains", count: 3 },
+  { name: "Canned goods", count: 4 },
+];
+
+const SORT = [{ label: "Name A–Z", value: "name-asc" }];
 
 const NAV = [
   [LayoutDashboard, "Home"],
@@ -23,6 +46,13 @@ const NAV = [
   [Settings, "Settings"],
 ];
 
+const noop = () => {};
+
+/**
+ * The welcome page's phone: the stock list at a real phone width (360px),
+ * scaled down with zoom. Inert, so nothing in it can be focused or tapped;
+ * screen readers get its label instead.
+ */
 export default function PhoneMockup() {
   return (
     <div
@@ -30,117 +60,71 @@ export default function PhoneMockup() {
       aria-label="Preview of the stock list"
       className="relative mx-auto w-[260px] sm:w-[290px]"
     >
-      <div aria-hidden="true">
-        {/* Glow behind the phone */}
-        <div className="absolute -inset-8 rounded-full bg-green-500/25 blur-3xl" />
-
-        {/* Bezel */}
-        <div className="relative rounded-[2.75rem] bg-zinc-800 p-2.5 shadow-2xl shadow-black/50 ring-1 ring-white/15">
-          <div className="overflow-hidden rounded-[2.25rem] bg-zinc-100 text-zinc-900">
-            {/* Notch */}
-            <div className="flex justify-center bg-white pt-2.5 pb-1">
-              <div className="h-5 w-20 rounded-full bg-zinc-800" />
+      {/* Bezel */}
+      <div
+        inert
+        aria-hidden="true"
+        className="relative rounded-[2.75rem] bg-popover p-2.5 shadow-2xl shadow-black/50 ring-1 ring-white/15"
+      >
+        {/* Screen: always the light theme, so it stands out on the dark hero */}
+        <div className="light overflow-hidden rounded-[2.25rem] bg-background text-foreground">
+          {/* 360px wide, zoomed to the screen: 240px, then 270px from sm */}
+          <div className="w-[360px] [zoom:0.6667] sm:[zoom:0.75]">
+            <div className="flex justify-center bg-card pt-3 pb-1.5">
+              <div className="h-7 w-28 rounded-full bg-foreground/90" />
             </div>
 
-            {/* App header */}
-            <div className="border-b bg-white px-4 pb-2.5 pt-1 text-[13px] font-bold">
-              📦 Inventory
+            <div className="border-b bg-card px-4 pt-1 pb-3">
+              <Logo markSize={30} wordmarkClassName="text-[1.375rem]" />
             </div>
 
-            <div className="px-3 pt-3 pb-3">
-              <div className="mb-2.5 flex items-center justify-between">
-                <p className="text-[15px] font-bold">Stock List</p>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">
-                  12 items
-                </span>
+            <div className="px-4 pt-4 pb-3">
+              <PageHeader
+                as="p"
+                title="Stock list"
+                count={12}
+                mascot={<Bitbit mood={getPantryMood(ROWS)} size={56} alt="" />}
+                actions={
+                  <span className={buttonVariants({ size: "sm" })}>
+                    <Plus aria-hidden="true" />
+                    Add item
+                  </span>
+                }
+              />
+
+              <div className="mb-4 flex items-center gap-2">
+                <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]">
+                  <CategoryChips chips={CHIPS} active="All" />
+                </div>
+                <SortSelect label="Sort items" value="name-asc" onChange={noop} options={SORT} />
               </div>
 
-              {/* Category chips */}
-              <div className="mb-3 flex gap-1.5 overflow-hidden">
-                {CHIPS.map(([name, count], i) => (
+              <ListGroup>
+                {ROWS.map((product) => (
+                  <StockRow key={product.id} product={product} />
+                ))}
+              </ListGroup>
+            </div>
+
+            {/* The floating nav, as in AppShell's BottomNav */}
+            <div className="px-3 pt-1 pb-5">
+              <div className="relative grid grid-cols-4 rounded-[24px] border bg-card p-1.5 shadow-raised">
+                <span className="absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-[18px] bg-primary/10" />
+                {NAV.map(([Icon, label], i) => (
                   <span
-                    key={name}
-                    className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                      i === 0
-                        ? "bg-green-600 text-white"
-                        : "border bg-white text-zinc-500"
-                    }`}
+                    key={label}
+                    className={cn(
+                      "relative flex h-14 flex-col items-center justify-center gap-0.5 text-xs",
+                      i === 0 ? "font-semibold text-primary" : "font-medium text-muted-foreground",
+                    )}
                   >
-                    {name}
-                    <span
-                      className={`text-[9px] ${i === 0 ? "text-green-200" : "text-zinc-400"}`}
-                    >
-                      {count}
-                    </span>
+                    <Icon size={24} strokeWidth={i === 0 ? 2.5 : 2} />
+                    {label}
                   </span>
                 ))}
               </div>
-
-              {/* Product rows */}
-              <div className="flex flex-col gap-1.5">
-                {ROWS.map(({ name, qty, low }) => (
-                  <div
-                    key={name}
-                    className={`flex items-center justify-between rounded-xl border px-3 py-2 ${
-                      low
-                        ? "border-red-200 bg-red-50"
-                        : "border-transparent bg-white"
-                    }`}
-                  >
-                    <div>
-                      <p className="text-[12px] font-medium">{name}</p>
-                      <p
-                        className={`text-[10px] font-semibold ${low ? "text-red-500" : "text-zinc-400"}`}
-                      >
-                        {qty}
-                        {low && " · Low Stock"}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold text-zinc-600">
-                        −
-                      </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
-                        +
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Bottom nav */}
-            <div className="flex justify-around border-t bg-white px-2 pt-2 pb-3">
-              {NAV.map(([Icon, label], i) => (
-                <span
-                  key={label}
-                  className={`flex flex-col items-center gap-0.5 text-[9px] font-medium ${
-                    i === 0 ? "text-green-600" : "text-zinc-400"
-                  }`}
-                >
-                  <Icon size={15} strokeWidth={i === 0 ? 2.5 : 1.5} />
-                  {label}
-                </span>
-              ))}
             </div>
           </div>
-        </div>
-
-        {/* Floating cards: on the phone's corners on smaller screens; beside
-            the rows they refer to on wide screens, overlapping only the bezel */}
-        <div className="absolute -top-7 -left-4 flex items-center gap-2 whitespace-nowrap rounded-xl bg-white px-3 py-2 text-[11px] font-medium text-zinc-800 shadow-xl shadow-black/20 motion-safe:animate-float xl:top-[14rem] xl:left-auto xl:right-[calc(100%-1.25rem)]">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 motion-safe:animate-ping" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
-          </span>
-          Eggs are running low
-        </div>
-
-        <div className="absolute -right-4 -bottom-6 flex items-center gap-2 whitespace-nowrap rounded-xl bg-white px-3 py-2 text-[11px] font-medium text-zinc-800 shadow-xl shadow-black/20 motion-safe:animate-float motion-safe:[animation-delay:-3s] xl:bottom-28 xl:right-auto xl:left-[calc(100%-1.25rem)]">
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-violet-100 text-violet-600">
-            <Bot size={12} />
-          </span>
-          What can I cook tonight?
         </div>
       </div>
     </div>

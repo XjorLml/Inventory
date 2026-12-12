@@ -1,23 +1,42 @@
 'use client'
 
-import { useState } from 'react'
-import { createSupabaseClient } from '@/lib/supabase/client'
+import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Badge } from '@/components/ui/badge'
+import { Check, Plus } from 'lucide-react'
+import { createSupabaseClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { toast } from 'sonner'
+import PageHeader from '@/components/patterns/PageHeader'
+import EmptyState from '@/components/patterns/EmptyState'
+import StatusPill from '@/components/patterns/StatusPill'
+import RainyNudge from '@/components/patterns/RainyNudge'
+import ListGroup from '@/components/patterns/ListGroup'
+import { isLow, isOut } from '@/lib/mood'
+import { notify } from '@/lib/notify'
+import { cn } from '@/lib/utils'
+
+// How long the check-off plays before the list refreshes
+const CHECK_OFF_MS = 450
 
 export default function ShoppingListClient({ products }) {
   const router = useRouter()
   const supabase = createSupabaseClient()
   const [restocking, setRestocking] = useState(null)
   const [qty, setQty] = useState('')
+  const [checkedOff, setCheckedOff] = useState(() => new Set())
+  const inputId = useId()
+
+  // A fresh list from the server replaces any rows mid check-off
+  const [seen, setSeen] = useState(products)
+  if (products !== seen) {
+    setSeen(products)
+    setCheckedOff(new Set())
+  }
 
   const handleRestock = async (product) => {
     const qtyNum = Number(qty)
     if (isNaN(qtyNum) || qtyNum < 0) {
-      toast.error('Please enter a valid quantity')
+      notify.error('Please enter a valid quantity')
       return
     }
     const newQty = product.quantity + qtyNum
@@ -26,87 +45,143 @@ export default function ShoppingListClient({ products }) {
       .update({ quantity: newQty })
       .eq('id', product.id)
     if (error) {
-      toast.error('Failed to restock. Please try again.')
+      notify.error('Failed to restock. Please try again.')
       return
     }
     setRestocking(null)
     setQty('')
-    router.refresh()
+
+    // Same rule as everywhere else: at or below the minimum is low
+    if (isLow({ ...product, quantity: newQty })) {
+      notify.warning(`${product.name} is still low`)
+      router.refresh()
+      return
+    }
+    // Tick it off, let the row slide away, then refresh the list
+    notify.success(`${product.name} restocked`)
+    setCheckedOff((ids) => new Set(ids).add(product.id))
+    setTimeout(() => router.refresh(), CHECK_OFF_MS)
   }
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold">Shopping List</h2>
-        <Badge variant="destructive">{products.length} items</Badge>
-      </div>
+      <PageHeader title="Shopping list" count={products.length} countVariant="warning" />
 
-      {/* All stocked */}
-      {products.length === 0 && (
-        <div className="text-center py-24 text-zinc-400">
-          <p className="text-5xl mb-3">✅</p>
-          <p className="font-medium">All stocked up!</p>
-          <p className="text-sm mt-1">Nothing needs restocking</p>
-        </div>
-      )}
+      {products.length === 0 ? (
+        <EmptyState
+          pose="cheer"
+          title="All stocked up!"
+          description="Nothing needs restocking right now."
+        />
+      ) : (
+        <>
+          <RainyNudge products={products} showLink={false} />
 
-      {/* Low stock items */}
-      <div className="flex flex-col gap-3">
-        {products.map(product => (
-          <div
-            key={product.id}
-            className="bg-white rounded-xl border border-zinc-100 px-4 py-3"
-          >
-            {/* Top row */}
-            <div className="flex items-start justify-between mb-2">
-              <div>
-                <p className="font-semibold text-sm">{product.name}</p>
-                <p className="text-xs text-zinc-400">
-                  {product.categories?.name}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-bold text-red-500">
-                  {product.quantity} {product.units?.name}
-                </p>
-                <p className="text-xs text-zinc-400">
-                  Current
-                </p>
-              </div>
-            </div>
-
-            {/* Restock input */}
-            {restocking?.id === product.id ? (
-              <div className="flex gap-2 mt-2">
-                <Input
-                  type="number"
-                  placeholder="Add quantity"
-                  value={qty}
-                  onChange={e => setQty(e.target.value)}
-                  className="flex-1 text-sm"
-                />
-                <Button
-                  size="sm"
-                  className="bg-green-600 hover:bg-green-700"
-                  onClick={() => handleRestock(product)}
+          <ListGroup>
+            {products.map((product) => {
+              const done = checkedOff.has(product.id)
+              const open = restocking?.id === product.id
+              const unit = product.units?.name ?? ''
+              return (
+                <li
+                  key={product.id}
+                  data-state={done ? 'checked-off' : undefined}
+                  className={cn(
+                    'px-4 py-3.5',
+                    done &&
+                      'motion-safe:animate-out motion-safe:fade-out motion-safe:slide-out-to-right-8 motion-safe:fill-mode-forwards motion-safe:duration-300 motion-safe:delay-150',
+                  )}
                 >
-                  Update
-                </Button>
-              </div>
-            ) : (
-              <button
-                onClick={() => { setRestocking(product); setQty('') }}
-                className="w-full text-xs border border-zinc-200
-                           text-zinc-600 rounded-lg py-2 font-medium
-                           hover:bg-zinc-50 transition-colors mt-1"
-              >
-                Restock to how many?
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className={cn('font-medium', done && 'text-muted-foreground line-through')}>
+                        {product.name}
+                      </p>
+                      {product.categories?.name && (
+                        <p className="text-sm text-muted-foreground">{product.categories.name}</p>
+                      )}
+                    </div>
+                    {done ? (
+                      <span className="inline-flex size-7 items-center justify-center rounded-full bg-success-soft text-success motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-200">
+                        <Check size={16} strokeWidth={3} aria-hidden="true" />
+                        <span className="sr-only">Restocked</span>
+                      </span>
+                    ) : (
+                      <StatusPill status={isOut(product) ? 'out' : 'low'} />
+                    )}
+                  </div>
+
+                  <div className="mt-1.5 flex min-h-9 items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      Have{' '}
+                      <span className="font-semibold text-foreground">
+                        {product.quantity} {unit}
+                      </span>
+                      {product.low_stock_threshold != null && (
+                        <>
+                          {' · '}Min {product.low_stock_threshold}
+                        </>
+                      )}
+                    </p>
+                    {!done && !open && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setRestocking(product)
+                          setQty('')
+                        }}
+                      >
+                        <Plus aria-hidden="true" />
+                        Add stock
+                      </Button>
+                    )}
+                  </div>
+
+                  {!done && open && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        handleRestock(product)
+                      }}
+                      className="mt-3"
+                    >
+                      <label htmlFor={inputId} className="sr-only">
+                        How many {unit || 'items'} did you buy?
+                      </label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          {/* The amount adds to what's there, so it reads as "+ 3" */}
+                          <Plus
+                            size={16}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                          />
+                          <Input
+                            id={inputId}
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            placeholder="How many?"
+                            value={qty}
+                            onChange={(e) => setQty(e.target.value)}
+                            className="pl-9"
+                            autoFocus
+                          />
+                        </div>
+                        <Button type="submit">Add</Button>
+                      </div>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Adds to the {product.quantity} {unit} you have.
+                      </p>
+                    </form>
+                  )}
+                </li>
+              )
+            })}
+          </ListGroup>
+        </>
+      )}
     </div>
   )
 }

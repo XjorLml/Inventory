@@ -1,19 +1,25 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowDown,
-  Bot,
-  Package,
-  ShoppingCart,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowDown, Bot, CloudRain, ShoppingCart, TriangleAlert, Umbrella } from "lucide-react";
 import GoogleSignInButton from "@/app/login/GoogleSignInButton";
 import PhoneMockup from "@/components/welcome/PhoneMockup";
+import Bitbit from "@/components/mascot/Bitbit";
+import Logo from "@/components/brand/Logo";
+import RainBackdrop from "@/components/brand/RainBackdrop";
+import ListGroup from "@/components/patterns/ListGroup";
+import StockRow from "@/components/stock/StockRow";
+import { getSeason, seasonHeadline } from "@/lib/season";
 
 // Render per request so the sign-in buttons (which read search params)
-// are in the server HTML instead of popping in after hydration.
+// are in the server HTML instead of popping in after hydration, and the
+// season note is current.
 export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: { absolute: "Pantry · Stock up before the rain" },
+  description:
+    "Pantry keeps count of what you have at home, warns you when something runs low, and helps you stock up before the rainy season.",
+};
 
 const CONTAINER = "mx-auto max-w-6xl px-4 sm:px-6";
 
@@ -21,177 +27,122 @@ const CONTAINER = "mx-auto max-w-6xl px-4 sm:px-6";
 const ENTER =
   "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-700 motion-safe:fill-mode-backwards";
 
-const NAVY = "bg-[#0f172a]"; // matches the logo and theme colour
-
-function StockPreview() {
-  return (
-    <div className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2">
-      <div>
-        <p className="text-xs font-medium">Rice</p>
-        <p className="text-[11px] font-semibold text-zinc-400">4 kg</p>
-      </div>
-      <div className="flex gap-1.5">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full border bg-white text-xs font-bold text-zinc-600">
-          −
-        </span>
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
-          +
-        </span>
-      </div>
-    </div>
-  );
+// A line about the season, only when it's close or here
+function seasonNote(season) {
+  if (season.status === "during") return `${seasonHeadline(season)}. Is your pantry ready?`;
+  if (season.status === "before") return `${seasonHeadline(season)}.`;
+  return null;
 }
 
-function LowStockPreview() {
-  return (
-    <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-2">
-      <div>
-        <p className="text-xs font-medium">Eggs</p>
-        <p className="text-[11px] font-semibold text-red-500">
-          2 pcs · Low Stock
-        </p>
-      </div>
-      <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-medium text-red-600">
-        Min: 6
-      </span>
-    </div>
-  );
-}
+const kitItem = (id, name, quantity, min, unit) => ({
+  id,
+  name,
+  quantity,
+  low_stock_threshold: min,
+  units: { name: unit },
+});
 
-function ShoppingPreview() {
-  return (
-    <div className="flex items-center justify-between rounded-lg bg-zinc-50 px-3 py-2">
-      <div>
-        <p className="text-xs font-medium">Milk</p>
-        <p className="text-[11px] text-zinc-400">Dairy</p>
-      </div>
-      <span className="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-medium text-white">
-        Restock
-      </span>
-    </div>
-  );
-}
+// A sample typhoon kit, shown with the stock list's own rows
+const KIT = [
+  kitItem("water", "Bottled water", 18, 12, "bottles"),
+  kitItem("canned", "Canned goods", 3, 6, "cans"),
+  kitItem("candles", "Candles", 0, 6, "pcs"),
+  kitItem("batteries", "Batteries (AA)", 12, 8, "pcs"),
+  kitItem("flashlight", "Flashlight", 2, 1, "pcs"),
+  kitItem("noodles", "Instant noodles", 12, 10, "packs"),
+  kitItem("matches", "Matches", 4, 2, "boxes"),
+];
 
-function AssistantPreview() {
-  return (
-    <div className="flex justify-end">
-      <p className="rounded-2xl rounded-br-sm bg-violet-600 px-3 py-2 text-xs text-white">
-        What can I cook with what I have?
-      </p>
-    </div>
-  );
-}
-
-const FEATURES = [
-  {
-    Icon: Package,
-    title: "Stock list",
-    body: "See every item and how many you have, grouped by category. Tap − or + to update a count.",
-    tile: "bg-green-100 text-green-700",
-    Preview: StockPreview,
-  },
+const POINTS = [
   {
     Icon: TriangleAlert,
-    title: "Low-stock alerts",
-    body: "Set a minimum for each item. Anything at or below it is flagged in red.",
-    tile: "bg-red-100 text-red-600",
-    Preview: LowStockPreview,
+    title: "Flagged before it runs out",
+    body: "Anything at or below its minimum is tagged Low stock or Out of stock.",
   },
   {
     Icon: ShoppingCart,
-    title: "Shopping list",
-    body: "Items that are running low go on your list. Add what you bought straight from it.",
-    tile: "bg-sky-100 text-sky-700",
-    Preview: ShoppingPreview,
+    title: "Straight onto your shopping list",
+    body: "Low and out items are listed for you. Add what you bought right from there.",
+  },
+  {
+    Icon: CloudRain,
+    title: "A heads-up before June",
+    body: "From eight weeks before the habagat, Bitbit tells you what's still short.",
   },
   {
     Icon: Bot,
-    title: "AI assistant",
-    body: "Ask what you can cook with what you have, or what you should buy next.",
-    tile: "bg-violet-100 text-violet-700",
-    Preview: AssistantPreview,
+    title: "Ask Bitbit",
+    body: "What can I cook with what's left? What should I buy? Bitbit answers from your own stock.",
   },
 ];
 
-const STEPS = [
+const MOODS = [
   {
-    title: "Sign in with Google",
-    body: "One tap with the Google account you already have.",
+    mood: "happy",
+    title: "All stocked up",
+    body: "Everything is above the minimum you set. Bitbit is happy.",
   },
   {
-    title: "Add your items",
-    body: "Give each item a unit, a category and the minimum you want to keep.",
+    mood: "worried",
+    title: "Running low",
+    body: "Something is at or below its minimum. It's on your shopping list.",
   },
   {
-    title: "Update as you go",
-    body: "Tap − when you use something, and restock from your shopping list.",
+    mood: "sad",
+    title: "Ran out",
+    body: "Something has hit zero. It goes to the top of your shopping list.",
   },
 ];
 
 export default function WelcomePage() {
+  const season = getSeason();
+  const note = seasonNote(season);
+  const ready = KIT.filter((p) => p.quantity > p.low_stock_threshold).length;
+
   return (
     <>
       <main>
-        {/* Hero */}
-        <section className={`relative overflow-hidden ${NAVY} text-white`}>
-          {/* Dot grid, fading out towards the bottom */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.08)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom,black,transparent)]"
-          />
-          {/* Green glow */}
-          <div
-            aria-hidden="true"
-            className="absolute -top-48 left-1/2 h-[30rem] w-[52rem] -translate-x-1/2 rounded-full bg-green-500/20 blur-3xl"
-          />
+        {/* Hero: a rainy night in either theme */}
+        <section className="dark relative isolate overflow-hidden bg-background text-foreground">
+          <RainBackdrop className="-z-10" />
 
-          <div className={`relative ${CONTAINER}`}>
+          <div className={CONTAINER}>
             {/* Top bar */}
-            <div className="flex items-center justify-between py-5">
-              <div className="flex items-center gap-2.5">
-                <Image
-                  src="/icons/icon.svg"
-                  alt=""
-                  width={36}
-                  height={36}
-                  priority
-                  className="rounded-lg ring-1 ring-white/15"
-                />
-                <span className="text-lg font-bold">Inventory</span>
-              </div>
+            <div className="flex items-center justify-between py-4">
+              <Logo markSize={34} wordmarkClassName="text-[1.625rem]" />
               <Link
                 href="/login"
-                className="rounded-lg border border-white/20 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/10"
+                className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-white/20 px-4 text-sm font-medium transition-colors outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-ring/60"
               >
                 Sign in
               </Link>
             </div>
 
-            <div className="grid items-center gap-16 pt-10 pb-24 md:grid-cols-[1.15fr_1fr] md:gap-10 md:pt-16 md:pb-28">
+            <div className="grid items-center gap-16 pt-10 pb-24 md:grid-cols-[1.15fr_1fr] md:gap-10 md:pt-14 md:pb-28">
               {/* Copy */}
               <div className="text-center md:text-left">
-                <p
-                  className={`${ENTER} inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-green-300`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
-                  Home inventory, made simple
-                </p>
-
                 <h1
-                  className={`${ENTER} motion-safe:delay-100 mt-6 text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]`}
+                  className={`${ENTER} text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]`}
                 >
-                  Know what you have.{" "}
-                  <span className="block bg-linear-to-r from-green-400 to-emerald-300 bg-clip-text pb-1 text-transparent">
-                    Never run out.
-                  </span>
+                  Stock up before the rain.
                 </h1>
 
                 <p
-                  className={`${ENTER} motion-safe:delay-200 mx-auto mt-6 max-w-md text-base text-pretty text-zinc-300 sm:text-lg md:mx-0`}
+                  className={`${ENTER} motion-safe:delay-100 mx-auto mt-6 max-w-md text-base text-muted-foreground sm:text-lg md:mx-0`}
                 >
-                  Track everything you keep at home, see what&apos;s running
-                  low at a glance, and always know what to buy.
+                  Pantry keeps count of what you have at home, warns you when
+                  something runs low, and helps you stock up before the
+                  habagat rains.
                 </p>
+
+                {note && (
+                  <p
+                    className={`${ENTER} motion-safe:delay-200 mt-4 flex items-center justify-center gap-2 text-sm font-medium text-rain md:justify-start`}
+                  >
+                    <CloudRain size={16} aria-hidden="true" />
+                    {note}
+                  </p>
+                )}
 
                 <div
                   className={`${ENTER} motion-safe:delay-300 mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center md:justify-start`}
@@ -199,66 +150,105 @@ export default function WelcomePage() {
                   <Suspense fallback={null}>
                     <GoogleSignInButton
                       label="Get started with Google"
-                      className="border-transparent px-6 py-3.5 shadow-lg shadow-green-500/20"
+                      className="border-transparent px-6 shadow-overlay"
                     />
                   </Suspense>
                   <a
-                    href="#how-it-works"
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
+                    href="#kit"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
                   >
                     See how it works
-                    <ArrowDown size={16} />
+                    <ArrowDown size={16} aria-hidden="true" />
                   </a>
                 </div>
 
-                <p
-                  className={`${ENTER} motion-safe:delay-300 mt-4 text-xs text-zinc-400`}
-                >
+                <p className={`${ENTER} motion-safe:delay-300 mt-4 text-xs text-muted-foreground`}>
                   No new password, just your Google account.
                 </p>
               </div>
 
-              {/* Product preview */}
-              <div
-                className={`${ENTER} motion-safe:delay-300 motion-safe:duration-1000`}
-              >
+              {/* Product preview, with Bitbit keeping it company */}
+              <div className={`${ENTER} motion-safe:delay-300 motion-safe:duration-1000 relative`}>
                 <PhoneMockup />
+                {/* Peeks over the phone's bottom-left bezel (the phone is centred,
+                    260px wide, 290px from sm) without hiding the nav labels */}
+                <Bitbit
+                  pose="wave"
+                  size={104}
+                  alt=""
+                  priority
+                  className="absolute -bottom-12 left-[calc(50%-11.5rem)] sm:left-[calc(50%-12.75rem)]"
+                />
               </div>
             </div>
           </div>
         </section>
 
-        {/* Features */}
-        <section className="bg-zinc-100 py-20">
-          <div className={CONTAINER}>
-            <div className="mx-auto max-w-xl text-center">
-              <p className="text-sm font-semibold text-green-600">Features</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                Everything in one place
+        {/* The typhoon kit: the product, shown with its own rows */}
+        <section id="kit" className="scroll-mt-4 bg-background py-20 sm:py-24">
+          <div className={`${CONTAINER} grid gap-12 md:grid-cols-2 md:items-center md:gap-16`}>
+            <div>
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Your typhoon kit, counted
               </h2>
-              <p className="mt-3 text-zinc-500">
-                From the pantry to the cleaning cupboard, keep every count up
-                to date in a couple of taps.
+              <p className="mt-4 text-muted-foreground sm:text-lg">
+                Put the things you&apos;d need through a brownout or a flooded week
+                into Pantry, and give each one a minimum. Bitbit checks them every
+                time you open the app.
+              </p>
+              <ul className="mt-8 flex flex-col gap-5">
+                {POINTS.map(({ Icon, title, body }) => (
+                  <li key={title} className="flex gap-3">
+                    <Icon size={22} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+                    <div>
+                      <h3 className="font-semibold">{title}</h3>
+                      <p className="mt-0.5 text-sm text-muted-foreground">{body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <figure>
+              <figcaption className="mb-3 flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 font-heading text-lg font-semibold">
+                  <Umbrella size={20} aria-hidden="true" className="text-rain" />
+                  Emergency
+                </span>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {ready} of {KIT.length} ready
+                </span>
+                <span className="sr-only">An example kit: canned goods are low and candles are out.</span>
+              </figcaption>
+              <div inert aria-hidden="true">
+                <ListGroup className="shadow-card">
+                  {KIT.map((product) => (
+                    <StockRow key={product.id} product={product} />
+                  ))}
+                </ListGroup>
+              </div>
+            </figure>
+          </div>
+        </section>
+
+        {/* Bitbit keeps watch */}
+        <section id="bitbit" className="scroll-mt-4 border-t bg-background py-20">
+          <div className={CONTAINER}>
+            <div className="max-w-xl">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Bitbit keeps watch</h2>
+              <p className="mt-3 text-muted-foreground">
+                Bitbit the ant checks every item against the minimum you set, so one
+                look tells you how your pantry is doing.
               </p>
             </div>
 
-            <ul className="mt-12 grid gap-5 md:grid-cols-2">
-              {FEATURES.map(({ Icon, title, body, tile, Preview }) => (
-                <li
-                  key={title}
-                  className="flex flex-col gap-4 rounded-2xl bg-white p-6 ring-1 ring-zinc-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-zinc-300/40"
-                >
-                  <div
-                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${tile}`}
-                  >
-                    <Icon size={22} />
-                  </div>
+            <ul className="mt-10 grid gap-8 sm:grid-cols-3">
+              {MOODS.map(({ mood, title, body }) => (
+                <li key={mood} className="flex items-center gap-4 sm:flex-col sm:items-start">
+                  <Bitbit mood={mood} size={96} alt="" className="shrink-0" />
                   <div>
-                    <h3 className="font-semibold">{title}</h3>
-                    <p className="mt-1 text-sm text-zinc-500">{body}</p>
-                  </div>
-                  <div className="mt-auto" aria-hidden="true">
-                    <Preview />
+                    <h3 className="text-lg font-semibold">{title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{body}</p>
                   </div>
                 </li>
               ))}
@@ -266,91 +256,31 @@ export default function WelcomePage() {
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how-it-works" className="bg-white py-20">
-          <div className={CONTAINER}>
-            <div className="mx-auto max-w-xl text-center">
-              <p className="text-sm font-semibold text-green-600">
-                How it works
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                Three steps to get started
-              </h2>
-            </div>
-
-            <div className="relative mt-14">
-              {/* Dashed line joining the step numbers */}
-              <div
-                aria-hidden="true"
-                className="absolute top-6 right-[16.7%] left-[16.7%] hidden border-t-2 border-dashed border-green-200 md:block"
-              />
-              <ol className="relative grid gap-10 md:grid-cols-3 md:gap-8">
-                {STEPS.map(({ title, body }, i) => (
-                  <li
-                    key={title}
-                    className="flex flex-col items-center text-center"
-                  >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-green-600 text-lg font-bold text-white ring-8 ring-white">
-                      {i + 1}
-                    </span>
-                    <h3 className="mt-4 font-semibold">{title}</h3>
-                    <p className="mt-1 max-w-64 text-sm text-zinc-500">
-                      {body}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        {/* Final call to action */}
-        <section className="bg-white pb-20">
-          <div className={CONTAINER}>
-            <div
-              className={`relative overflow-hidden rounded-3xl ${NAVY} px-6 py-14 text-center sm:px-12`}
-            >
-              <div
-                aria-hidden="true"
-                className="absolute -top-28 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-green-500/30 blur-3xl"
-              />
-              <div className="relative">
-                <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Ready to get organized?
-                </h2>
-                <p className="mx-auto mt-3 max-w-md text-zinc-300">
-                  Set up your inventory in a few taps and always know what you
-                  have at home.
-                </p>
-                <div className="mt-8 flex justify-center">
-                  <Suspense fallback={null}>
-                    <GoogleSignInButton
-                      label="Get started with Google"
-                      className="border-transparent px-6 py-3.5"
-                    />
-                  </Suspense>
-                </div>
-              </div>
+        {/* Closing call to action */}
+        <section className="border-t bg-background py-20">
+          <div className={`${CONTAINER} flex flex-col items-center text-center`}>
+            <Bitbit pose="umbrella" size="md" alt="" />
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+              Ready before the first rain?
+            </h2>
+            <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+              Sign in, add what you keep at home, and let Bitbit keep count.
+            </p>
+            <div className="mt-8">
+              <Suspense fallback={null}>
+                <GoogleSignInButton label="Get started with Google" className="px-6" />
+              </Suspense>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t bg-white">
+      <footer className="border-t bg-card">
         <div
-          className={`${CONTAINER} flex items-center justify-between py-6 text-sm text-zinc-500`}
+          className={`${CONTAINER} flex items-center justify-between py-6 text-sm text-muted-foreground`}
         >
-          <div className="flex items-center gap-2">
-            <Image
-              src="/icons/icon.svg"
-              alt=""
-              width={24}
-              height={24}
-              className="rounded-md"
-            />
-            <span className="font-medium text-zinc-700">Inventory</span>
-          </div>
-          <p>© {new Date().getFullYear()} Inventory</p>
+          <Logo markSize={24} wordmarkClassName="text-lg" />
+          <p>© {new Date().getFullYear()} Pantry</p>
         </div>
       </footer>
     </>

@@ -28,8 +28,9 @@ export default function GoogleSignInButton({
   return (
     <button
       onClick={signInWithGoogle}
+      // Google's light sign-in button colours, which also work on dark surfaces
       className={cn(
-        "flex items-center gap-3 px-6 py-3 border rounded-lg bg-white text-zinc-900 hover:bg-zinc-50 transition-colors shadow-sm",
+        "flex min-h-12 items-center gap-3 rounded-[var(--radius-control)] border border-[#dadce0] bg-white px-6 py-3 text-[#1f1f1f] shadow-card outline-none transition-[background-color,transform] duration-150 hover:bg-[#f8f9fa] focus-visible:ring-3 focus-visible:ring-ring/60 motion-safe:active:scale-[0.98]",
         className,
       )}
     >

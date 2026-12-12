@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import UnitsClient from './UnitsClient';
 
@@ -17,12 +17,13 @@ jest.mock('next/navigation', () => ({
 jest.mock('sonner', () => ({
   toast: {
     error: jest.fn(),
+    success: jest.fn(),
   },
 }));
 
 jest.mock('@/components/ui/FormDialog', () => ({
   FormDialog: ({ children, ...props }) => (
-    <div data-testid="form-dialog" data-open={props.open}>
+    <div data-testid="form-dialog" data-open={props.open} hidden={!props.open}>
       <h2>{props.title}</h2>
       <button onClick={props.onSubmit}>{props.submitLabel}</button>
       <button onClick={props.onOpenChange}>Close</button>
@@ -83,18 +84,41 @@ describe('UnitsClient CRUD Operations', () => {
 
     it('displays units count badge', () => {
       render(<UnitsClient units={sampleUnits} />);
-      expect(screen.getByText('2 items')).toBeInTheDocument();
+      expect(screen.getByText('2 units')).toBeInTheDocument();
+    });
+  });
+
+  describe('Empty state and form', () => {
+    it('offers to add the first unit from the empty state', async () => {
+      const user = userEvent.setup();
+      render(<UnitsClient units={[]} />);
+
+      // The header's add button only comes with a list
+      expect(screen.queryByRole('button', { name: 'Add unit' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Add a unit' }));
+      expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
+    });
+
+    it('labels the name field', () => {
+      render(<UnitsClient units={sampleUnits} />);
+      expect(screen.getByLabelText('Name')).toHaveAttribute('placeholder', 'Unit name (e.g. kg, pcs, bottles)');
+    });
+
+    it('names each row action after its unit', () => {
+      render(<UnitsClient units={sampleUnits} />);
+      expect(screen.getByRole('button', { name: 'Edit kg' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete kg' })).toBeInTheDocument();
     });
   });
 
   describe('Create Operation', () => {
-    it('opens add dialog when + button clicked', async () => {
+    it('opens add dialog when the add button is clicked', async () => {
       const user = userEvent.setup();
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add unit' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
-      expect(screen.getByRole('button', { name: 'Add Unit' })).toBeInTheDocument();
+      expect(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add unit' })).toBeInTheDocument();
     });
 
     it('creates a new unit successfully', async () => {
@@ -106,23 +130,24 @@ describe('UnitsClient CRUD Operations', () => {
 
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getByText('+'));
+      await user.click(screen.getByRole('button', { name: 'Add unit' }));
       await user.type(screen.getByPlaceholderText(/Unit name/), 'liters');
-      await user.click(screen.getByRole('button', { name: 'Add Unit' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add unit' }));
 
       await waitFor(() => {
         expect(mockInsert).toHaveBeenCalledWith({ name: 'liters', user_id: 'user-1' });
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Unit added');
     });
 
     it('validates empty name', async () => {
       const user = userEvent.setup();
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getByText('+'));
-      await user.click(screen.getByRole('button', { name: 'Add Unit' }));
+      await user.click(screen.getByRole('button', { name: 'Add unit' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add unit' }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith('Name cannot be empty');
@@ -135,8 +160,8 @@ describe('UnitsClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getAllByText('✏️ Edit')[0]);
-      expect(screen.getByText('Edit Unit')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Edit kg' }));
+      expect(screen.getByText('Edit unit')).toBeInTheDocument();
       expect(screen.getByPlaceholderText(/Unit name/)).toHaveValue('kg');
     });
 
@@ -151,10 +176,10 @@ describe('UnitsClient CRUD Operations', () => {
 
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getAllByText('✏️ Edit')[0]);
+      await user.click(screen.getByRole('button', { name: 'Edit kg' }));
       await user.clear(screen.getByPlaceholderText(/Unit name/));
       await user.type(screen.getByPlaceholderText(/Unit name/), 'grams');
-      await user.click(screen.getByText('Save Changes'));
+      await user.click(screen.getByText('Save changes'));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith({
@@ -163,6 +188,7 @@ describe('UnitsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Unit updated');
     });
   });
 
@@ -171,9 +197,9 @@ describe('UnitsClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getAllByText('🗑️')[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete kg' }));
       expect(screen.getByTestId('confirm-dialog')).toHaveAttribute('data-open', 'true');
-      expect(screen.getByText('Delete Unit')).toBeInTheDocument();
+      expect(screen.getByText('Delete unit')).toBeInTheDocument();
       expect(screen.getByText(/Are you sure you want to delete "kg"/)).toBeInTheDocument();
     });
 
@@ -188,7 +214,7 @@ describe('UnitsClient CRUD Operations', () => {
 
       render(<UnitsClient units={sampleUnits} />);
 
-      await user.click(screen.getAllByText('🗑️')[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete kg' }));
       await user.click(screen.getByText('Confirm'));
 
       await waitFor(() => {
@@ -196,6 +222,7 @@ describe('UnitsClient CRUD Operations', () => {
       });
 
       expect(mockRouter.refresh).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Unit deleted');
     });
   });
 });

@@ -46,15 +46,16 @@ describe('AssistantClient', () => {
   describe('Render', () => {
     it('renders the empty state with suggestion cards', () => {
       render(<AssistantClient />);
-      expect(screen.getByText(/Your inventory assistant/i)).toBeInTheDocument();
+      expect(screen.getByText(/Your pantry assistant/i)).toBeInTheDocument();
       expect(screen.getByText('What can I cook?')).toBeInTheDocument();
       expect(screen.getByText('What should I buy?')).toBeInTheDocument();
       expect(screen.getByText('Running low')).toBeInTheDocument();
     });
 
-    it('shows the chat header with a bot avatar', () => {
+    it('shows the chat header named after Bitbit', () => {
       render(<AssistantClient />);
-      expect(screen.getByText('Assistant')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Bitbit' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Conversation with Bitbit')).toBeInTheDocument();
     });
   });
 
@@ -152,8 +153,10 @@ describe('AssistantClient', () => {
       render(<AssistantClient />);
       await user.type(screen.getByLabelText(/ask the ai assistant/i), 'Hi{enter}');
 
-      const errorBubble = await screen.findByText(/quota is used up/i);
-      expect(errorBubble.className).toMatch(/red/);
+      const message = await screen.findByText(/quota is used up/i);
+      const bubble = message.closest('[data-role]');
+      expect(bubble).toHaveAttribute('data-role', 'assistant');
+      expect(bubble).toHaveAttribute('data-state', 'error');
     });
   });
 
@@ -168,8 +171,25 @@ describe('AssistantClient', () => {
 
       await user.click(screen.getByRole('button', { name: /start a new conversation/i }));
 
-      expect(screen.getByText(/Your inventory assistant/i)).toBeInTheDocument();
+      expect(screen.getByText(/Your pantry assistant/i)).toBeInTheDocument();
       expect(screen.queryByText('reply')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Initial messages', () => {
+    it('starts with the given conversation instead of the empty state', () => {
+      render(
+        <AssistantClient
+          initialMessages={[
+            { role: 'user', content: 'How much rice?' },
+            { role: 'assistant', content: 'You have 12 kg.' },
+          ]}
+        />,
+      );
+
+      expect(screen.getByText('How much rice?')).toBeInTheDocument();
+      expect(screen.getByText('You have 12 kg.')).toBeInTheDocument();
+      expect(screen.queryByText(/Your pantry assistant/i)).not.toBeInTheDocument();
     });
   });
 });
