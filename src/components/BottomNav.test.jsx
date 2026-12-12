@@ -140,7 +140,6 @@ describe("BottomNav", () => {
     ["/products", "Settings"],
     ["/categories", "Settings"],
     ["/units", "Settings"],
-    ["/low-stocks", "Home"],
   ])("highlights the tab a page belongs to: %s -> %s", (path, label) => {
     usePathname.mockReturnValue(path);
     render(<BottomNav />);

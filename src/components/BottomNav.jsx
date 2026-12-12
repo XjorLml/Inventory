@@ -6,7 +6,7 @@ import { LayoutDashboard, ShoppingCart, Settings, Bot } from 'lucide-react'
 
 // `also` lists the pages reached from that tab, so it stays highlighted there
 const links = [
-  { href: '/',              label: 'Home',     Icon: LayoutDashboard, also: ['/low-stocks'] },
+  { href: '/',              label: 'Home',     Icon: LayoutDashboard },
   { href: '/shopping-list', label: 'Shopping', Icon: ShoppingCart },
   { href: '/assistant',     label: 'AI',       Icon: Bot },
   { href: '/settings',      label: 'Settings', Icon: Settings, also: ['/products', '/categories', '/units'] },

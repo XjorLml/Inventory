@@ -40,7 +40,8 @@ export default function PageHeader({
           >
             {title}
           </Heading>
-          {count != null && (
+          {/* No "0 items" badge: the empty state below already says so */}
+          {count > 0 && (
             <Badge variant={countVariant}>{formatCount(count, noun, plural)}</Badge>
           )}
         </div>

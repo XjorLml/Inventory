@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import PageHeader from '@/components/patterns/PageHeader'
 import EmptyState from '@/components/patterns/EmptyState'
 import StatusPill from '@/components/patterns/StatusPill'
 import RainyNudge from '@/components/patterns/RainyNudge'
+import ListGroup from '@/components/patterns/ListGroup'
 import { isLow, isOut } from '@/lib/mood'
 import { notify } from '@/lib/notify'
 import { cn } from '@/lib/utils'
@@ -64,7 +65,7 @@ export default function ShoppingListClient({ products }) {
 
   return (
     <div>
-      <PageHeader title="Shopping List" count={products.length} countVariant="warning" />
+      <PageHeader title="Shopping list" count={products.length} countVariant="warning" />
 
       {products.length === 0 ? (
         <EmptyState
@@ -76,7 +77,7 @@ export default function ShoppingListClient({ products }) {
         <>
           <RainyNudge products={products} showLink={false} />
 
-          <ul className="flex flex-col gap-2">
+          <ListGroup>
             {products.map((product) => {
               const done = checkedOff.has(product.id)
               const open = restocking?.id === product.id
@@ -86,7 +87,7 @@ export default function ShoppingListClient({ products }) {
                   key={product.id}
                   data-state={done ? 'checked-off' : undefined}
                   className={cn(
-                    'rounded-card border bg-card p-4 shadow-card',
+                    'px-4 py-3.5',
                     done &&
                       'motion-safe:animate-out motion-safe:fade-out motion-safe:slide-out-to-right-8 motion-safe:fill-mode-forwards motion-safe:duration-300 motion-safe:delay-150',
                   )}
@@ -110,64 +111,75 @@ export default function ShoppingListClient({ products }) {
                     )}
                   </div>
 
-                  <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-                    Have{' '}
-                    <span className="font-semibold text-foreground">
-                      {product.quantity} {unit}
-                    </span>
-                    {product.low_stock_threshold != null && (
-                      <>
-                        {' · '}Min {product.low_stock_threshold}
-                      </>
-                    )}
-                  </p>
-
-                  {!done &&
-                    (open ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault()
-                          handleRestock(product)
-                        }}
-                        className="mt-3"
-                      >
-                        <label htmlFor={inputId} className="sr-only">
-                          How many {unit || 'items'} did you buy?
-                        </label>
-                        <div className="flex gap-2">
-                          <Input
-                            id={inputId}
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            placeholder="Add quantity"
-                            value={qty}
-                            onChange={(e) => setQty(e.target.value)}
-                            className="flex-1"
-                            autoFocus
-                          />
-                          <Button type="submit">Update</Button>
-                        </div>
-                        <p className="mt-1.5 text-xs text-muted-foreground">
-                          Adds to the {product.quantity} {unit} you have.
-                        </p>
-                      </form>
-                    ) : (
+                  <div className="mt-1.5 flex min-h-9 items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground tabular-nums">
+                      Have{' '}
+                      <span className="font-semibold text-foreground">
+                        {product.quantity} {unit}
+                      </span>
+                      {product.low_stock_threshold != null && (
+                        <>
+                          {' · '}Min {product.low_stock_threshold}
+                        </>
+                      )}
+                    </p>
+                    {!done && !open && (
                       <Button
                         variant="outline"
-                        className="mt-3 w-full"
+                        size="sm"
                         onClick={() => {
                           setRestocking(product)
                           setQty('')
                         }}
                       >
-                        Restock to how many?
+                        <Plus aria-hidden="true" />
+                        Add stock
                       </Button>
-                    ))}
+                    )}
+                  </div>
+
+                  {!done && open && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        handleRestock(product)
+                      }}
+                      className="mt-3"
+                    >
+                      <label htmlFor={inputId} className="sr-only">
+                        How many {unit || 'items'} did you buy?
+                      </label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          {/* The amount adds to what's there, so it reads as "+ 3" */}
+                          <Plus
+                            size={16}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                          />
+                          <Input
+                            id={inputId}
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            placeholder="How many?"
+                            value={qty}
+                            onChange={(e) => setQty(e.target.value)}
+                            className="pl-9"
+                            autoFocus
+                          />
+                        </div>
+                        <Button type="submit">Add</Button>
+                      </div>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        Adds to the {product.quantity} {unit} you have.
+                      </p>
+                    </form>
+                  )}
                 </li>
               )
             })}
-          </ul>
+          </ListGroup>
         </>
       )}
     </div>

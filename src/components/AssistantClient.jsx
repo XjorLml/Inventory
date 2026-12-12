@@ -13,6 +13,7 @@ import {
   ChefHat,
   ShoppingCart,
   TriangleAlert,
+  Umbrella,
 } from "lucide-react";
 
 const SUGGESTIONS = [
@@ -30,6 +31,12 @@ const SUGGESTIONS = [
     Icon: TriangleAlert,
     label: "Running low",
     prompt: "Which items are running low and need restocking?",
+  },
+  {
+    Icon: Umbrella,
+    label: "Am I ready for the rains?",
+    prompt:
+      "Is my pantry ready for the rainy season? Check my emergency supplies and tell me what to stock up on before the habagat.",
   },
 ];
 

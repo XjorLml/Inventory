@@ -1,4 +1,4 @@
-import { SEASON, getSeason, getSeasonStatus, seasonHeadline } from "./season";
+import { SEASON, getSeason, getSeasonStatus, seasonCountdown, seasonHeadline } from "./season";
 
 // Noon in Manila (UTC+8) on the given day
 const manila = (iso) => new Date(`${iso}T12:00:00+08:00`);
@@ -111,5 +111,24 @@ describe("seasonHeadline", () => {
 
   it("says nothing in the off season", () => {
     expect(seasonHeadline({ status: "off", weeksUntilStart: 20 })).toBeNull();
+  });
+});
+
+describe("seasonCountdown", () => {
+  it("counts down in months in the off season", () => {
+    // 12 December to 1 June is 171 days
+    expect(seasonCountdown(getSeason(manila("2026-12-12")))).toBe(
+      "Rainy season is about 6 months away",
+    );
+    expect(seasonCountdown({ status: "off", daysUntilStart: 60, weeksUntilStart: 9 })).toBe(
+      "Rainy season is about 2 months away",
+    );
+  });
+
+  it("uses the season headline otherwise", () => {
+    expect(seasonCountdown({ status: "during", weeksUntilStart: null })).toBe("It's rainy season");
+    expect(seasonCountdown({ status: "before", daysUntilStart: 35, weeksUntilStart: 5 })).toBe(
+      "Rainy season starts in 5 weeks",
+    );
   });
 });

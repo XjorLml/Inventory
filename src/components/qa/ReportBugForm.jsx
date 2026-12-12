@@ -1,22 +1,18 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 import { fileBugReport } from "@/app/qa/actions";
 import { Bug, Check, Copy, ExternalLink } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useUserAgent } from "@/hooks/useUserAgent";
 import { cn } from "@/lib/utils";
 
 const TONES = {
   success: { card: "border-success/30 bg-success-soft", icon: "bg-success/15 text-success", title: "text-success" },
   warning: { card: "border-warning/30 bg-warning-soft", icon: "bg-warning/15 text-warning", title: "text-warning" },
 };
-
-// The browser's user agent, read after hydration (the server has none)
-const noSubscribe = () => () => {};
-const useUserAgent = () =>
-  useSyncExternalStore(noSubscribe, () => navigator.userAgent, () => "");
 
 function ResultCard({ tone, icon: Icon, title, children, href, linkLabel, resetLabel, onReset }) {
   const t = TONES[tone];

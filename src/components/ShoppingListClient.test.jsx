@@ -82,13 +82,13 @@ describe('ShoppingListClient CRUD Operations', () => {
   });
 
   describe('Restock Operation (Update)', () => {
-    it('shows input and Update button when Restock clicked', async () => {
+    it('shows the amount input and Add button when Add stock is clicked', async () => {
       const user = userEvent.setup();
       render(<ShoppingListClient products={sampleProducts} />);
 
-      await user.click(screen.getAllByText('Restock to how many?', { exact: false })[0]);
-      expect(screen.getByPlaceholderText('Add quantity')).toBeInTheDocument();
-      expect(screen.getByText('Update')).toBeInTheDocument();
+      await user.click(screen.getAllByRole('button', { name: 'Add stock' })[0]);
+      expect(screen.getByPlaceholderText('How many?')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
     });
 
     it('switches restock target when different product clicked', async () => {
@@ -96,14 +96,14 @@ describe('ShoppingListClient CRUD Operations', () => {
       render(<ShoppingListClient products={sampleProducts} />);
 
       // Open restock for first product
-      await user.click(screen.getAllByText('Restock to how many?', { exact: false })[0]);
-      await user.type(screen.getByPlaceholderText('Add quantity'), '10');
+      await user.click(screen.getAllByRole('button', { name: 'Add stock' })[0]);
+      await user.type(screen.getByPlaceholderText('How many?'), '10');
 
       // Click second product's restock button — first product's input disappears
-      await user.click(screen.getAllByText('Restock to how many?', { exact: false })[0]);
+      await user.click(screen.getAllByRole('button', { name: 'Add stock' })[0]);
 
       // The new input should have empty value
-      expect(screen.getByPlaceholderText('Add quantity')).toHaveValue(null);
+      expect(screen.getByPlaceholderText('How many?')).toHaveValue(null);
     });
 
     it('restocks product successfully', async () => {
@@ -117,9 +117,9 @@ describe('ShoppingListClient CRUD Operations', () => {
 
       render(<ShoppingListClient products={sampleProducts} />);
 
-      await user.click(screen.getAllByText('Restock to how many?', { exact: false })[0]);
-      await user.type(screen.getByPlaceholderText('Add quantity'), '20');
-      await user.click(screen.getByText('Update'));
+      await user.click(screen.getAllByRole('button', { name: 'Add stock' })[0]);
+      await user.type(screen.getByPlaceholderText('How many?'), '20');
+      await user.click(screen.getByRole('button', { name: 'Add' }));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith({
@@ -146,9 +146,9 @@ describe('ShoppingListClient CRUD Operations', () => {
         />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Restock to how many?' }));
-      await user.type(screen.getByPlaceholderText('Add quantity'), '2'); // 5 + 2 = 7
-      await user.click(screen.getByRole('button', { name: 'Update' }));
+      await user.click(screen.getByRole('button', { name: 'Add stock' }));
+      await user.type(screen.getByPlaceholderText('How many?'), '2'); // 5 + 2 = 7
+      await user.click(screen.getByRole('button', { name: 'Add' }));
 
       await waitFor(() => expect(notify.warning).toHaveBeenCalledWith('Rice is still low'));
       expect(notify.success).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe('ShoppingListClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<ShoppingListClient products={sampleProducts} />);
 
-      await user.click(screen.getAllByRole('button', { name: 'Restock to how many?' })[0]);
+      await user.click(screen.getAllByRole('button', { name: 'Add stock' })[0]);
       expect(screen.getByLabelText('How many kg did you buy?')).toHaveFocus();
       expect(screen.getByText('Adds to the 5 kg you have.')).toBeInTheDocument();
     });
@@ -177,10 +177,10 @@ describe('ShoppingListClient CRUD Operations', () => {
       render(<ShoppingListClient products={sampleProducts} />);
 
       // Sugar has quantity 0
-      const restockButtons = screen.getAllByText('Restock to how many?', { exact: false });
+      const restockButtons = screen.getAllByRole('button', { name: 'Add stock' });
       await user.click(restockButtons[1]); // Sugar
-      await user.type(screen.getByPlaceholderText('Add quantity'), '5');
-      await user.click(screen.getByText('Update'));
+      await user.type(screen.getByPlaceholderText('How many?'), '5');
+      await user.click(screen.getByRole('button', { name: 'Add' }));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith({
@@ -200,9 +200,9 @@ describe('ShoppingListClient CRUD Operations', () => {
 
       render(<ShoppingListClient products={sampleProducts} />);
 
-      await user.click(screen.getAllByText('Restock to how many?', { exact: false })[0]);
-      await user.type(screen.getByPlaceholderText('Add quantity'), '10');
-      await user.click(screen.getByText('Update'));
+      await user.click(screen.getAllByRole('button', { name: 'Add stock' })[0]);
+      await user.type(screen.getByPlaceholderText('How many?'), '10');
+      await user.click(screen.getByRole('button', { name: 'Add' }));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalled();
@@ -211,7 +211,7 @@ describe('ShoppingListClient CRUD Operations', () => {
         expect(notify.error).toHaveBeenCalledWith('Failed to restock. Please try again.'),
       );
       // The form stays open so the amount can be fixed and sent again
-      expect(screen.getByPlaceholderText('Add quantity')).toHaveValue(10);
+      expect(screen.getByPlaceholderText('How many?')).toHaveValue(10);
       expect(mockRouter.refresh).not.toHaveBeenCalled();
     });
   });

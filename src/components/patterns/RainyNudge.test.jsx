@@ -27,6 +27,11 @@ const DURING = new Date("2027-07-15T09:00:00+08:00");
 const OFF = new Date("2027-12-12T09:00:00+08:00");
 
 const item = (name, quantity, low_stock_threshold) => ({ id: name, name, quantity, low_stock_threshold });
+const kitItem = (name, quantity, low_stock_threshold) => ({
+  ...item(`kit-${name}`, quantity, low_stock_threshold),
+  name,
+  categories: { name: "Emergency" },
+});
 const stocked = [item("Rice", 10, 2)];
 const needsRestock = [item("Rice", 10, 2), item("Sardines", 1, 4), item("Candles", 0, 6)];
 
@@ -57,9 +62,36 @@ describe("RainyNudge", () => {
     expect(region()).toHaveTextContent("1 item needs restocking.");
   });
 
-  it("stays hidden in the off season", () => {
-    render(<RainyNudge products={needsRestock} date={OFF} />);
+  it("stays hidden in the off season while the emergency kit is fine", () => {
+    render(<RainyNudge products={[...needsRestock, kitItem("Batteries", 12, 8)]} date={OFF} />);
     expect(region()).not.toBeInTheDocument();
+  });
+
+  it("speaks up in the off season when the emergency kit needs restocking", () => {
+    const { container } = render(
+      <RainyNudge products={[...needsRestock, kitItem("Candles", 0, 6)]} date={OFF} />,
+    );
+    expect(region()).toHaveAttribute("data-season", "off");
+    expect(region()).toHaveTextContent("Rainy season is about 6 months away");
+    expect(region()).toHaveTextContent("1 emergency item needs restocking. Top up now, before the rush.");
+    expect(screen.getByRole("link", { name: "See shopping list" })).toBeInTheDocument();
+    // Quieter than in season: an umbrella icon, not another Bitbit
+    expect(container.querySelector("img")).not.toBeInTheDocument();
+  });
+
+  it("adds how the emergency kit is doing in season", () => {
+    render(
+      <RainyNudge
+        products={[...needsRestock, kitItem("Candles", 0, 6), kitItem("Water", 18, 12)]}
+        date={BEFORE}
+      />,
+    );
+    expect(region()).toHaveTextContent("Emergency kit: 1 of 2 ready");
+  });
+
+  it("leaves the kit out when there is no emergency category", () => {
+    render(<RainyNudge products={needsRestock} date={BEFORE} />);
+    expect(region()).not.toHaveTextContent("Emergency kit");
   });
 
   it("stays hidden when nothing needs restocking", () => {

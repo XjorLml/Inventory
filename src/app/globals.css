@@ -67,27 +67,15 @@
   /* Motion: 150ms presses, 200ms state changes, 300ms sheets */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --animate-float: float 6s ease-in-out infinite;
   --animate-bob: bob 3.2s ease-in-out infinite;
   --animate-bump: bump 300ms var(--ease-spring);
   --animate-hop: hop 450ms var(--ease-spring);
   --animate-wobble: wobble 500ms ease-in-out;
   --animate-droop: droop 600ms ease-in-out;
   --animate-wiggle: wiggle 450ms ease-in-out;
-  --animate-drip: drip 2.4s ease-in infinite;
   --animate-rain: rain-fall 1.2s linear infinite;
 
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-
-  /* Like float, but relative to the element's size (Bitbit at any size) */
+  /* A gentle up-and-down, relative to the element's size (Bitbit at any size) */
   @keyframes bob {
     0%,
     100% {
@@ -157,22 +145,6 @@
     }
     80% {
       transform: rotate(3deg);
-    }
-  }
-
-  @keyframes drip {
-    0%,
-    60% {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    90% {
-      transform: translateY(40%);
-      opacity: 0;
-    }
-    100% {
-      transform: translateY(0);
-      opacity: 0;
     }
   }
 
@@ -262,8 +234,8 @@
   --elevation-3: 0 16px 40px rgb(0 0 0 / 0.5);
 }
 
-/* App chrome sizes, so pages, the floating action button and toasts can
-   clear the sticky header and the floating bottom nav. */
+/* App chrome sizes, so pages and toasts can clear the sticky header and
+   the floating bottom nav. */
 :root {
   /* py-2.5 (top padding grows with the notch) + 44px logo link + 1px border */
   --header-h: calc(max(0.625rem, env(safe-area-inset-top)) + 3.375rem + 1px);

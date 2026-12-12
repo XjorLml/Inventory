@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Bug, ChevronDown, Package, Ruler, Tag } from 'lucide-react'
+import { ChevronDown, MessageCircleWarning, Package, Ruler, Tag } from 'lucide-react'
 import ProductsClient from './ProductsClient'
 import CategoriesClient from './CategoriesClient'
 import UnitsClient from './UnitsClient'
 import ReportBugForm from '@/components/qa/ReportBugForm'
+import FeedbackForm from '@/components/qa/FeedbackForm'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import PageHeader from '@/components/patterns/PageHeader'
 import { SegmentedControl, tabPanelProps } from '@/components/ui/segmented-control'
@@ -17,6 +18,10 @@ export const SETTINGS_TABS = [
 ]
 const DEFAULT_TAB = SETTINGS_TABS[0].value
 const MANAGE_ID = 'settings-manage'
+
+// The full QA form (steps, expected/actual, logs, GitHub links) is a
+// developer tool; people using the app get a one-box form instead
+const SHOW_QA_FORM = process.env.NODE_ENV !== 'production'
 
 /** The tab named in ?tab=, or the first one when it names no tab. */
 export function resolveSettingsTab(tab) {
@@ -37,7 +42,13 @@ function Section({ id, title, description, children }) {
   )
 }
 
-export default function SettingsClient({ products, categories, units, initialTab }) {
+export default function SettingsClient({
+  products,
+  categories,
+  units,
+  initialTab,
+  showQaForm = SHOW_QA_FORM,
+}) {
   const [tab, setTab] = useState(() => resolveSettingsTab(initialTab))
 
   // Keep ?tab= in step, so a refresh or a shared link opens the same tab
@@ -104,12 +115,14 @@ export default function SettingsClient({ products, categories, units, initialTab
           <details className="group rounded-card border bg-card shadow-card">
             <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rain-soft text-rain">
-                <Bug size={20} aria-hidden="true" />
+                <MessageCircleWarning size={20} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">Report a problem</span>
                 <span className="block text-sm text-muted-foreground">
-                  Sends a bug report to GitHub Issues.
+                  {showQaForm
+                    ? 'QA bug report to GitHub Issues (not shown in production).'
+                    : 'Tell us what went wrong.'}
                 </span>
               </span>
               <ChevronDown
@@ -119,14 +132,12 @@ export default function SettingsClient({ products, categories, units, initialTab
               />
             </summary>
             <div className="border-t p-4">
-              <ReportBugForm />
+              {showQaForm ? <ReportBugForm /> : <FeedbackForm />}
             </div>
           </details>
         </Section>
       </div>
 
-      {/* Room for the tab's floating add button, so it never covers Help */}
-      <div aria-hidden="true" className="h-20" />
     </div>
   )
 }

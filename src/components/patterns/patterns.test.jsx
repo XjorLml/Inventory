@@ -4,7 +4,8 @@ import PageHeader, { formatCount } from "./PageHeader";
 import EmptyState from "./EmptyState";
 import StatusPill from "./StatusPill";
 import QuantityStepper from "./QuantityStepper";
-import FloatingAction from "./FloatingAction";
+import SortSelect from "./SortSelect";
+import ListGroup from "./ListGroup";
 import { LoadingScreen, ListSkeleton } from "./skeletons";
 
 jest.mock("next/image", () => {
@@ -30,8 +31,8 @@ describe("formatCount", () => {
 
 describe("PageHeader", () => {
   it("titles the page with an h1 by default", () => {
-    render(<PageHeader title="Stock List" />);
-    expect(screen.getByRole("heading", { level: 1, name: "Stock List" })).toBeInTheDocument();
+    render(<PageHeader title="Stock list" />);
+    expect(screen.getByRole("heading", { level: 1, name: "Stock list" })).toBeInTheDocument();
   });
 
   it("uses another heading level when embedded", () => {
@@ -40,21 +41,22 @@ describe("PageHeader", () => {
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 
-  it("shows a count badge only when a count is given", () => {
+  it("shows a count badge only when there is something to count", () => {
     const { rerender } = render(<PageHeader title="Units" />);
     expect(screen.queryByText(/units?$/)).not.toBeInTheDocument();
 
     rerender(<PageHeader title="Units" count={1} noun="unit" />);
     expect(screen.getByText("1 unit")).toBeInTheDocument();
 
+    // No "0 units" next to an empty state that already says so
     rerender(<PageHeader title="Units" count={0} noun="unit" />);
-    expect(screen.getByText("0 units")).toBeInTheDocument();
+    expect(screen.queryByText("0 units")).not.toBeInTheDocument();
   });
 
   it("renders a description, mascot and actions", () => {
     render(
       <PageHeader
-        title="Shopping List"
+        title="Shopping list"
         description="Things to buy"
         mascot={<span data-testid="mascot" />}
         actions={<button type="button">Sort</button>}
@@ -200,32 +202,45 @@ describe("QuantityStepper", () => {
   });
 });
 
-describe("FloatingAction", () => {
-  it("is a button named by its label, even when the label is visually hidden", async () => {
+describe("SortSelect", () => {
+  const options = [
+    { label: "Name A–Z", value: "name-asc" },
+    { label: "Fewest first", value: "qty-asc" },
+  ];
+
+  it("is a native select named by its label", async () => {
     const user = userEvent.setup();
-    const onClick = jest.fn();
-    render(<FloatingAction label="Add category" onClick={onClick} />);
+    const onChange = jest.fn();
+    render(<SortSelect label="Sort items" value="name-asc" onChange={onChange} options={options} />);
 
-    await user.click(screen.getByRole("button", { name: "Add category" }));
-    expect(onClick).toHaveBeenCalledTimes(1);
+    const select = screen.getByRole("combobox", { name: "Sort items" });
+    expect(select).toHaveValue("name-asc");
+    await user.selectOptions(select, "qty-asc");
+    expect(onChange).toHaveBeenCalledWith("qty-asc");
   });
 
-  it("is a link when given href", () => {
-    render(<FloatingAction label="Add item" href="/products?add=1" />);
-
-    expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
-      "href",
-      "/products?add=1",
+  it("matches an input's height at the default size", () => {
+    const { rerender } = render(
+      <SortSelect label="Sort" value="name-asc" onChange={() => {}} options={options} />,
     );
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveClass("h-9");
+    rerender(
+      <SortSelect label="Sort" size="default" value="name-asc" onChange={() => {}} options={options} />,
+    );
+    expect(screen.getByRole("combobox")).toHaveClass("h-11");
   });
+});
 
-  it("leaves a spacer for the last row unless told not to", () => {
-    const { container, rerender } = render(<FloatingAction label="Add unit" onClick={() => {}} />);
-    expect(container.querySelector('[aria-hidden="true"].h-20')).toBeInTheDocument();
-
-    rerender(<FloatingAction label="Add unit" onClick={() => {}} spacer={false} />);
-    expect(container.querySelector('[aria-hidden="true"].h-20')).not.toBeInTheDocument();
+describe("ListGroup", () => {
+  it("is one list holding its rows", () => {
+    render(
+      <ListGroup aria-label="Units">
+        <li>kg</li>
+        <li>pcs</li>
+      </ListGroup>,
+    );
+    const list = screen.getByRole("list", { name: "Units" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
   });
 });
 

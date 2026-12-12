@@ -31,6 +31,10 @@ jest.mock('@/components/qa/ReportBugForm', () => ({
   __esModule: true,
   default: () => <form aria-label="Bug report" />,
 }));
+jest.mock('@/components/qa/FeedbackForm', () => ({
+  __esModule: true,
+  default: () => <form aria-label="Feedback" />,
+}));
 jest.mock('@/components/theme/ThemeToggle', () => ({
   __esModule: true,
   default: () => <div>Theme choice</div>,
@@ -106,5 +110,15 @@ describe('SettingsClient', () => {
     expect(help).toContainElement(details);
     expect(details).not.toHaveAttribute('open');
     expect(details.querySelector('form[aria-label="Bug report"]')).toBeInTheDocument();
+  });
+
+  it('gives people using the app a one-box feedback form instead of the QA form', () => {
+    const { container } = render(<SettingsClient {...data} showQaForm={false} />);
+
+    const help = screen.getByRole('region', { name: 'Help' });
+    expect(help).toHaveTextContent('Tell us what went wrong.');
+    expect(help).not.toHaveTextContent('GitHub');
+    expect(container.querySelector('form[aria-label="Feedback"]')).toBeInTheDocument();
+    expect(container.querySelector('form[aria-label="Bug report"]')).not.toBeInTheDocument();
   });
 });

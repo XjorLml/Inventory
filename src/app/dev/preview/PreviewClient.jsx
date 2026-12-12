@@ -3,7 +3,6 @@
 import Link from "next/link";
 import HomeClient from "@/components/HomeClient";
 import ShoppingListClient from "@/components/ShoppingListClient";
-import LowStockList from "@/components/LowStockList";
 import AssistantClient from "@/components/AssistantClient";
 import SettingsClient from "@/components/settings/SettingsClient";
 import ProductsClient from "@/components/settings/ProductsClient";
@@ -11,13 +10,13 @@ import CategoriesClient from "@/components/settings/CategoriesClient";
 import UnitsClient from "@/components/settings/UnitsClient";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import ReportBugForm from "@/components/qa/ReportBugForm";
+import FeedbackForm from "@/components/qa/FeedbackForm";
 import { FormDialog } from "@/components/ui/FormDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/input";
 import ErrorScreen from "@/app/error";
 import HomeLoading from "@/app/loading";
 import ShoppingLoading from "@/app/shopping-list/loading";
-import LowStockLoading from "@/app/low-stocks/loading";
 import AssistantLoading from "@/app/assistant/loading";
 import SettingsLoading from "@/app/settings/loading";
 import ProductsLoading from "@/app/products/loading";
@@ -62,13 +61,6 @@ const SCREENS = {
       empty: () => <ShoppingListClient products={[]} />,
     },
   },
-  "low-stock": {
-    label: "Low stock",
-    states: {
-      default: () => <LowStockList products={fx.products} />,
-      empty: () => <LowStockList products={fx.wellStocked} />,
-    },
-  },
   assistant: {
     label: "Assistant",
     states: {
@@ -92,6 +84,7 @@ const SCREENS = {
         />
       ),
       "report-form": () => <ReportBugForm />,
+      feedback: () => <FeedbackForm />,
     },
   },
   products: {
@@ -164,7 +157,6 @@ const SCREENS = {
     states: {
       home: HomeLoading,
       shopping: ShoppingLoading,
-      "low-stock": LowStockLoading,
       assistant: AssistantLoading,
       settings: SettingsLoading,
       products: ProductsLoading,

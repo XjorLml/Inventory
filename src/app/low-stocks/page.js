@@ -1,14 +1,7 @@
-import { createSupabaseServer } from "@/lib/supabase/server";
-import LowStockList from "@/components/LowStockList";
+import { redirect } from "next/navigation";
 
-export default async function LowStockPage() {
-  const supabase = await createSupabaseServer();
-  const { data: products, error } = await supabase
-    .from("products")
-    .select("*, categories(name), units(name)")
-    .order("quantity", { ascending: true });
-
-  if (error) return <p className="text-danger">Error: {error.message}</p>;
-
-  return <LowStockList products={products ?? []} />;
+// Low stock was the shopping list under another name: the same items, with
+// no way to restock them. Kept as a redirect so old links and bookmarks work.
+export default function LowStockPage() {
+  redirect("/shopping-list");
 }

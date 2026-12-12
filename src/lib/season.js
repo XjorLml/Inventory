@@ -85,3 +85,17 @@ export function seasonHeadline({ status, weeksUntilStart }) {
   }
   return null;
 }
+
+const DAYS_PER_MONTH = 30.44;
+
+/**
+ * The off-season line: "Rainy season is about 6 months away" (never less
+ * than 2 months, since the lead-up weeks are "before"). Falls back to
+ * seasonHeadline for the other statuses.
+ */
+export function seasonCountdown(season) {
+  if (season.status !== "off") return seasonHeadline(season);
+  const days = season.daysUntilStart ?? (season.weeksUntilStart ?? 0) * 7;
+  const months = Math.max(2, Math.round(days / DAYS_PER_MONTH));
+  return `Rainy season is about ${months} months away`;
+}

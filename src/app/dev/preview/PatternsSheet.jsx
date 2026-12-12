@@ -5,7 +5,6 @@ import PageHeader from "@/components/patterns/PageHeader";
 import EmptyState from "@/components/patterns/EmptyState";
 import StatusPill from "@/components/patterns/StatusPill";
 import QuantityStepper from "@/components/patterns/QuantityStepper";
-import FloatingAction from "@/components/patterns/FloatingAction";
 import RainyNudge, { resetRainyNudge } from "@/components/patterns/RainyNudge";
 import Bitbit from "@/components/mascot/Bitbit";
 import { Button } from "@/components/ui/button";
@@ -15,6 +14,7 @@ import * as fx from "./fixtures";
 // Fixed Manila dates so the nudge shows whatever today's season is
 const BEFORE = new Date("2027-05-01T09:00:00+08:00");
 const DURING = new Date("2027-07-15T09:00:00+08:00");
+const OFF = new Date("2026-12-12T09:00:00+08:00");
 
 function Section({ title, children }) {
   return (
@@ -40,12 +40,12 @@ export default function PatternsSheet() {
     <div className="flex flex-col gap-8">
       <Section title="Page header">
         <div className="rounded-card border bg-card p-4 shadow-card">
-          <PageHeader as="h3" title="Stock List" count={12} className="mb-0" />
+          <PageHeader as="h3" title="Stock list" count={12} className="mb-0" />
         </div>
         <div className="rounded-card border bg-card p-4 shadow-card">
           <PageHeader
             as="h3"
-            title="Shopping List"
+            title="Shopping list"
             count={1}
             countVariant="warning"
             description="Everything at or below its minimum"
@@ -58,6 +58,7 @@ export default function PatternsSheet() {
       <Section title="Rainy season nudge">
         <RainyNudge products={fx.products} date={BEFORE} className="mb-0" />
         <RainyNudge products={fx.products} date={DURING} showLink={false} className="mb-0" />
+        <RainyNudge products={fx.products} date={OFF} className="mb-0" />
         <Button variant="outline" size="sm" className="self-start" onClick={resetRainyNudge}>
           Show dismissed nudges again
         </Button>
@@ -121,7 +122,6 @@ export default function PatternsSheet() {
         </div>
       </Section>
 
-      <FloatingAction label="Add item" onClick={() => notify.success("Add item")} />
     </div>
   );
 }

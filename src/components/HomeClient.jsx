@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUpDown, Loader2 } from "lucide-react";
+import { ArrowDown, Loader2, Plus, Umbrella } from "lucide-react";
 import { createSupabaseClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,20 +17,24 @@ import {
 import Bitbit, { DEFAULT_TIPS } from "@/components/mascot/Bitbit";
 import PageHeader, { formatCount } from "@/components/patterns/PageHeader";
 import EmptyState from "@/components/patterns/EmptyState";
-import StatusPill from "@/components/patterns/StatusPill";
 import QuantityStepper from "@/components/patterns/QuantityStepper";
-import FloatingAction from "@/components/patterns/FloatingAction";
 import RainyNudge from "@/components/patterns/RainyNudge";
+import SortSelect from "@/components/patterns/SortSelect";
+import ListGroup from "@/components/patterns/ListGroup";
+import StockRow from "@/components/stock/StockRow";
+import CategoryChips from "@/components/stock/CategoryChips";
 import { useOptimisticQuantities } from "@/hooks/useOptimisticQuantities";
-import { countStock, getPantryMood, getStockStatus } from "@/lib/mood";
+import { countStock, getPantryMood, isLow } from "@/lib/mood";
+import { getRainReadiness, isEmergencyCategory } from "@/lib/emergency";
+import { getSeason, seasonCountdown, seasonHeadline } from "@/lib/season";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
 const SORT_OPTIONS = [
   { label: "Name A–Z", value: "name-asc" },
   { label: "Name Z–A", value: "name-desc" },
-  { label: "Qty Low–High", value: "qty-asc" },
-  { label: "Qty High–Low", value: "qty-desc" },
+  { label: "Fewest first", value: "qty-asc" },
+  { label: "Most first", value: "qty-desc" },
 ];
 
 const PULL_SHOW = 24; // px of pull before the hint appears
@@ -38,23 +42,62 @@ const PULL_READY = 80; // px of pull that triggers a refresh on release
 
 const ADD_ITEM_HREF = "/products?add=1";
 
-const QUANTITY_TONE = { low: "text-warning", out: "text-danger" };
+// A tip about the rainy season and the typhoon kit, whatever the month
+function seasonTip(season, kit) {
+  if (season.status === "during") {
+    return "It's rainy season. Keep candles and a flashlight where you can find them in the dark.";
+  }
+  if (season.status === "before") return `${seasonHeadline(season)}. Now's the time to stock up.`;
+  if (kit.total === 0) return "Make an Emergency category for your typhoon kit, and I'll watch it too.";
+  if (kit.short > 0) {
+    return `${formatCount(kit.short, "emergency item")} ${kit.short === 1 ? "needs" : "need"} restocking before the rains.`;
+  }
+  return "Your emergency kit is ready for the rains.";
+}
 
 // What Bitbit says when tapped, from what's actually in the pantry
-function tipsFor(mood, { out, low }) {
+function tipsFor(mood, { out, low }, rainTip) {
   if (mood === "sad") {
     return [
       `${formatCount(out, "item")} ran out. ${out === 1 ? "It's" : "They're"} at the top of your shopping list.`,
+      rainTip,
       ...DEFAULT_TIPS.sad.slice(1),
     ];
   }
   if (mood === "worried") {
     return [
       `${formatCount(low, "item")} ${low === 1 ? "is" : "are"} running low.`,
+      rainTip,
       ...DEFAULT_TIPS.worried.slice(1),
     ];
   }
-  return DEFAULT_TIPS.happy;
+  return [DEFAULT_TIPS.happy[0], rainTip, ...DEFAULT_TIPS.happy.slice(1)];
+}
+
+// How the typhoon kit in one emergency category is doing
+function KitSummary({ items, season }) {
+  const short = items.filter(isLow).length;
+  const ready = items.length - short;
+  return (
+    <div className="mb-3 flex items-start gap-2.5 rounded-[var(--radius-control)] bg-rain-soft px-3 py-2.5">
+      <Umbrella size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-rain" />
+      <div className="min-w-0 text-sm">
+        <p className="font-medium">
+          {short === 0 ? (
+            <>All {formatCount(items.length, "item")} ready for the rains</>
+          ) : (
+            <>
+              <span className="tabular-nums">
+                {ready} of {items.length}
+              </span>{" "}
+              ready for the rains
+            </>
+          )}
+        </p>
+        <p className="text-muted-foreground">{seasonCountdown(season)}</p>
+      </div>
+    </div>
+  );
 }
 
 export default function HomeClient({ products, categories }) {
@@ -100,13 +143,31 @@ export default function HomeClient({ products, categories }) {
   const current = products.map((p) => ({ ...p, quantity: quantityOf(p) }));
   const counts = countStock(current);
   const mood = getPantryMood(current);
+  const season = getSeason();
+  const rainTip = seasonTip(season, getRainReadiness(current));
 
-  // Count per category
+  // Count per category, and what needs restocking in each
   const categoryCounts = {};
+  const categoryShort = {};
   for (const p of current) {
     const name = p.categories?.name ?? "Uncategorized";
     categoryCounts[name] = (categoryCounts[name] || 0) + 1;
+    if (isLow(p)) categoryShort[name] = (categoryShort[name] || 0) + 1;
   }
+
+  // The typhoon kit comes first, right after All
+  const names = categories.map((c) => c.name);
+  const chips = [
+    { name: "All", count: products.length },
+    ...[...names.filter(isEmergencyCategory), ...names.filter((n) => !isEmergencyCategory(n))].map(
+      (name) => ({
+        name,
+        count: categoryCounts[name] || 0,
+        emergency: isEmergencyCategory(name),
+        short: categoryShort[name] || 0,
+      }),
+    ),
+  ];
 
   const filtered =
     activeCategory === "All"
@@ -164,7 +225,7 @@ export default function HomeClient({ products, categories }) {
       )}
 
       <PageHeader
-        title="Stock List"
+        title="Stock list"
         count={products.length}
         mascot={
           !empty && (
@@ -172,30 +233,18 @@ export default function HomeClient({ products, categories }) {
               mood={mood}
               size={56}
               interactive
-              tips={tipsFor(mood, counts)}
+              tips={tipsFor(mood, counts, rainTip)}
               tipPlacement="bottom-start"
             />
           )
         }
         actions={
+          // In the header, not floating: the right edge belongs to the steppers' "+"
           !empty && (
-            <div className="relative">
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                aria-label="Sort items"
-                className="h-9 cursor-pointer appearance-none rounded-full border bg-card pr-8 pl-3 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/60"
-              >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-              <ArrowUpDown
-                size={14}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
+            <Link href={ADD_ITEM_HREF} className={buttonVariants({ size: "sm" })}>
+              <Plus aria-hidden="true" />
+              Add item
+            </Link>
           )
         }
       />
@@ -215,41 +264,22 @@ export default function HomeClient({ products, categories }) {
         <>
           <RainyNudge products={current} />
 
-          {/* Category filter chips. The fade hints that the row scrolls. */}
-          <div className="-mx-4 mb-4 [mask-image:linear-gradient(to_right,transparent,black_1rem,black_calc(100%-2rem),transparent)]">
-            <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-1">
-              {["All", ...categories.map((c) => c.name)].map((cat) => {
-                const count = cat === "All" ? products.length : categoryCounts[cat] || 0;
-                const active = activeCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setActiveCategory(cat)}
-                    aria-pressed={active}
-                    className={cn(
-                      "relative flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
-                      // 44px tall hit area on a 36px chip
-                      "after:absolute after:inset-x-0 after:-inset-y-1",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "border bg-card text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {cat}
-                    <span
-                      className={cn(
-                        "text-xs tabular-nums",
-                        active ? "text-primary-foreground/75" : "text-muted-foreground",
-                      )}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+          {/* Category chips (the fade hints that they scroll) and the sort */}
+          <div className="mb-4 flex items-center gap-2">
+            <div className="-ml-4 min-w-0 flex-1 [mask-image:linear-gradient(to_right,transparent,black_1rem,black_calc(100%-1.5rem),transparent)]">
+              <CategoryChips
+                chips={chips}
+                active={activeCategory}
+                onChange={setActiveCategory}
+                className="pr-6 pl-4"
+              />
             </div>
+            <SortSelect label="Sort items" value={sort} onChange={setSort} options={SORT_OPTIONS} />
           </div>
+
+          {isEmergencyCategory(activeCategory) && sorted.length > 0 && (
+            <KitSummary items={sorted} season={season} />
+          )}
 
           {sorted.length === 0 ? (
             <EmptyState
@@ -264,43 +294,18 @@ export default function HomeClient({ products, categories }) {
               }
             />
           ) : (
-            <ul className="flex flex-col gap-2">
-              {sorted.map((product) => {
-                const status = getStockStatus(product);
-                return (
-                  <li
-                    key={product.id}
-                    data-stock={status}
-                    className="flex items-center justify-between gap-3 rounded-card border bg-card py-3 pr-3 pl-4 shadow-card"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{product.name}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {product.categories?.name && (
-                          <span className="text-sm text-muted-foreground">
-                            {product.categories.name}
-                          </span>
-                        )}
-                        {status !== "ok" && <StatusPill status={status} />}
-                      </div>
-                    </div>
-                    <QuantityStepper
-                      name={product.name}
-                      value={product.quantity}
-                      unit={product.units?.name}
-                      valueClassName={QUANTITY_TONE[status]}
-                      onDecrease={() => setQuantity(product, Math.max(0, product.quantity - 1))}
-                      onIncrease={() => setQuantity(product, product.quantity + 1)}
-                      onValueClick={() => openAdjust(product)}
-                      valueLabel={`Set quantity of ${product.name}, ${product.quantity} ${product.units?.name ?? ""}`.trim()}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
+            <ListGroup>
+              {sorted.map((product) => (
+                <StockRow
+                  key={product.id}
+                  product={product}
+                  onDecrease={() => setQuantity(product, Math.max(0, product.quantity - 1))}
+                  onIncrease={() => setQuantity(product, product.quantity + 1)}
+                  onValueClick={() => openAdjust(product)}
+                />
+              ))}
+            </ListGroup>
           )}
-
-          <FloatingAction label="Add item" href={ADD_ITEM_HREF} />
         </>
       )}
 
@@ -309,7 +314,7 @@ export default function HomeClient({ products, categories }) {
         <Dialog open={!!adjusting} onOpenChange={() => setAdjusting(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Adjust Quantity</DialogTitle>
+              <DialogTitle>Adjust quantity</DialogTitle>
               <DialogDescription>{adjusting.name}</DialogDescription>
             </DialogHeader>
 

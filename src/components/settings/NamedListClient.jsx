@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { createSupabaseClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,9 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useDialogState } from "@/hooks/useDialogState";
 import PageHeader from "@/components/patterns/PageHeader";
 import EmptyState from "@/components/patterns/EmptyState";
-import FloatingAction from "@/components/patterns/FloatingAction";
+import ListGroup from "@/components/patterns/ListGroup";
 import { notify } from "@/lib/notify";
+import { cn } from "@/lib/utils";
 
 const capitalise = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -22,6 +23,8 @@ const capitalise = (word) => word.charAt(0).toUpperCase() + word.slice(1);
  *
  * titleAs: the heading level of the list title (h1 on its own page, lower
  * when embedded in Settings, where the title is also smaller).
+ * decorate(item): optional { icon, note } for a row that means something
+ * more (the Emergency category is the typhoon kit).
  */
 export default function NamedListClient({
   items,
@@ -33,6 +36,7 @@ export default function NamedListClient({
   placeholder,
   emptyDescription,
   titleAs = "h1",
+  decorate,
 }) {
   const supabase = createSupabaseClient();
   const router = useRouter();
@@ -117,6 +121,15 @@ export default function NamedListClient({
         count={items.length}
         noun={noun}
         plural={plural}
+        actions={
+          // In the header, not floating, so it never covers a row's buttons
+          items.length > 0 && (
+            <Button size="sm" onClick={handleAdd}>
+              <Plus aria-hidden="true" />
+              Add {noun}
+            </Button>
+          )
+        }
       />
 
       {items.length === 0 ? (
@@ -129,47 +142,57 @@ export default function NamedListClient({
         />
       ) : (
         <>
-          <ul className="flex flex-col gap-2">
-            {items.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center gap-3 rounded-card border bg-card py-2 pr-2 pl-3 shadow-card"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-muted text-muted-foreground">
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                <p className="min-w-0 flex-1 truncate font-medium">{item.name}</p>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => handleEdit(item)}
-                  aria-label={`Edit ${item.name}`}
+          <ListGroup>
+            {items.map((item) => {
+              const extra = decorate?.(item);
+              const ItemIcon = extra?.icon ?? Icon;
+              return (
+                <li
+                  key={item.id}
+                  className="flex items-center gap-3 py-2 pr-2 pl-3"
                 >
-                  <Pencil aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => openDelete(item)}
-                  aria-label={`Delete ${item.name}`}
-                  className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
-                >
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-
-          <FloatingAction label={`Add ${noun}`} onClick={handleAdd} spacer={!embedded} />
+                  <span
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)]",
+                      extra ? "bg-rain-soft text-rain" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <ItemIcon size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{item.name}</p>
+                    {extra?.note && <p className="text-sm text-muted-foreground">{extra.note}</p>}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleEdit(item)}
+                    aria-label={`Edit ${item.name}`}
+                  >
+                    <Pencil aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => openDelete(item)}
+                    aria-label={`Delete ${item.name}`}
+                    className="text-muted-foreground hover:bg-danger-soft hover:text-danger"
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ListGroup>
         </>
       )}
 
       <FormDialog
         open={formOpen}
         onOpenChange={closeForm}
-        title={editing ? `Edit ${Noun}` : `Add ${Noun}`}
+        title={editing ? `Edit ${noun}` : `Add ${noun}`}
         onSubmit={handleSubmit}
-        submitLabel={editing ? "Save Changes" : `Add ${Noun}`}
+        submitLabel={editing ? "Save changes" : `Add ${noun}`}
       >
         <div className="flex flex-col gap-1.5">
           <label htmlFor={nameId} className="text-sm font-medium">
@@ -187,7 +210,7 @@ export default function NamedListClient({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={closeDelete}
-        title={`Delete ${Noun}`}
+        title={`Delete ${noun}`}
         description={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
         onConfirm={handleDelete}
       />

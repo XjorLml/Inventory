@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CategoriesClient from './CategoriesClient';
 
@@ -23,7 +23,7 @@ jest.mock('sonner', () => ({
 
 jest.mock('@/components/ui/FormDialog', () => ({
   FormDialog: ({ children, ...props }) => (
-    <div data-testid="form-dialog" data-open={props.open}>
+    <div data-testid="form-dialog" data-open={props.open} hidden={!props.open}>
       <h2>{props.title}</h2>
       <button onClick={props.onSubmit}>{props.submitLabel}</button>
       <button onClick={props.onOpenChange}>Close</button>
@@ -76,6 +76,14 @@ describe('CategoriesClient CRUD Operations', () => {
       expect(screen.getByText('Sweeteners')).toBeInTheDocument();
     });
 
+    it('marks an emergency category as the typhoon kit', () => {
+      render(<CategoriesClient categories={[...sampleCategories, { id: 3, name: 'Emergency' }]} />);
+
+      const note = 'Typhoon kit. Bitbit watches it all year.';
+      expect(screen.getByText('Emergency').closest('li')).toHaveTextContent(note);
+      expect(screen.getAllByText(note)).toHaveLength(1);
+    });
+
     it('shows empty state when no categories', () => {
       render(<CategoriesClient categories={[]} />);
 
@@ -102,7 +110,7 @@ describe('CategoriesClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<CategoriesClient categories={[]} />);
 
-      // The floating button only comes with a list
+      // The header's add button only comes with a list
       expect(screen.queryByRole('button', { name: 'Add category' })).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Add a category' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
@@ -127,7 +135,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Add category' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
-      expect(screen.getByRole('button', { name: 'Add Category' })).toBeInTheDocument();
+      expect(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add category' })).toBeInTheDocument();
     });
 
     it('creates a new category successfully', async () => {
@@ -141,7 +149,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Add category' }));
       await user.type(screen.getByPlaceholderText('Category name'), 'Beverages');
-      await user.click(screen.getByRole('button', { name: 'Add Category' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add category' }));
 
       await waitFor(() => {
         expect(mockInsert).toHaveBeenCalledWith({ name: 'Beverages', user_id: 'user-1' });
@@ -162,7 +170,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Add category' }));
       await user.type(screen.getByPlaceholderText('Category name'), 'Test');
-      await user.click(screen.getByRole('button', { name: 'Add Category' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add category' }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith('Operation failed');
@@ -176,7 +184,7 @@ describe('CategoriesClient CRUD Operations', () => {
       render(<CategoriesClient categories={sampleCategories} />);
 
       await user.click(screen.getByRole('button', { name: 'Edit Grains' }));
-      expect(screen.getByText('Edit Category')).toBeInTheDocument();
+      expect(screen.getByText('Edit category')).toBeInTheDocument();
       expect(screen.getByPlaceholderText('Category name')).toHaveValue('Grains');
     });
 
@@ -194,7 +202,7 @@ describe('CategoriesClient CRUD Operations', () => {
       await user.click(screen.getByRole('button', { name: 'Edit Grains' }));
       await user.clear(screen.getByPlaceholderText('Category name'));
       await user.type(screen.getByPlaceholderText('Category name'), 'Updated Grains');
-      await user.click(screen.getByText('Save Changes'));
+      await user.click(screen.getByText('Save changes'));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith({
@@ -216,7 +224,7 @@ describe('CategoriesClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Delete Grains' }));
       expect(screen.getByTestId('confirm-dialog')).toHaveAttribute('data-open', 'true');
-      expect(screen.getByText('Delete Category')).toBeInTheDocument();
+      expect(screen.getByText('Delete category')).toBeInTheDocument();
       expect(screen.getByText(/Are you sure you want to delete "Grains"/)).toBeInTheDocument();
     });
 

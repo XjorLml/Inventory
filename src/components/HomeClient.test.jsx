@@ -185,7 +185,7 @@ describe('HomeClient CRUD Operations', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
       await openSheet(user);
-      expect(screen.getByText('Adjust Quantity')).toBeInTheDocument();
+      expect(screen.getByText('Adjust quantity')).toBeInTheDocument();
       expect(screen.getByDisplayValue('50')).toBeInTheDocument(); // initial quantity
     });
 
@@ -269,12 +269,12 @@ describe('HomeClient CRUD Operations', () => {
       render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
 
       await openSheet(user);
-      expect(screen.getByText('Adjust Quantity')).toBeInTheDocument();
+      expect(screen.getByText('Adjust quantity')).toBeInTheDocument();
 
       await user.click(screen.getByText('Close Dialog'));
 
       await waitFor(() => {
-        expect(screen.queryByText('Adjust Quantity')).not.toBeInTheDocument();
+        expect(screen.queryByText('Adjust quantity')).not.toBeInTheDocument();
       });
     });
   });
@@ -439,6 +439,40 @@ describe('HomeClient CRUD Operations', () => {
       expect(riceRow).toHaveAttribute('data-stock', 'ok');
       expect(within(riceRow).queryByText(/stock/i)).not.toBeInTheDocument();
       expect(shownQuantity('Rice')).not.toHaveClass('text-warning');
+    });
+  });
+
+  describe('Emergency kit', () => {
+    const kitProducts = [
+      ...sampleProducts,
+      { id: 3, name: 'Candles', quantity: 0, low_stock_threshold: 6, categories: { name: 'Emergency' }, units: { name: 'pcs' } },
+      { id: 4, name: 'Bottled water', quantity: 18, low_stock_threshold: 12, categories: { name: 'Emergency' }, units: { name: 'bottles' } },
+    ];
+    const kitCategories = [...sampleCategories, { name: 'Emergency' }];
+
+    it('puts the emergency category right after All', () => {
+      render(<HomeClient products={kitProducts} categories={kitCategories} />);
+      // Chips are the buttons with a pressed state, in screen order
+      const names = screen
+        .getAllByRole('button')
+        .filter((b) => b.hasAttribute('aria-pressed'))
+        .map((b) => b.textContent);
+      expect(names).toHaveLength(4);
+      expect(names[0]).toMatch(/^All/);
+      expect(names[1]).toMatch(/^Emergency/);
+      expect(screen.getByRole('button', { name: /^Emergency.*1 item to restock$/ })).toBeInTheDocument();
+    });
+
+    it('sums up the kit when its category is picked', async () => {
+      const user = userEvent.setup();
+      render(<HomeClient products={kitProducts} categories={kitCategories} />);
+      expect(screen.queryByText(/ready for the rains/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /^Emergency/ }));
+      const summary = screen.getByText(/ready for the rains/);
+      expect(summary).toHaveTextContent('1 of 2 ready for the rains');
+      // With the season line for whatever today is
+      expect(summary.parentElement).toHaveTextContent(/rainy season/i);
     });
   });
 });

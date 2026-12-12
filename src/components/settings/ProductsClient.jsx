@@ -5,11 +5,12 @@ import { createSupabaseClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import PageHeader from "@/components/patterns/PageHeader";
-import FloatingAction from "@/components/patterns/FloatingAction";
 import EmptyState from "@/components/patterns/EmptyState";
 import StatusPill from "@/components/patterns/StatusPill";
+import SortSelect from "@/components/patterns/SortSelect";
+import ListGroup from "@/components/patterns/ListGroup";
 import { Input } from "@/components/ui/input";
-import { Search, ArrowUpDown, Pencil, Tag, Trash2 } from "lucide-react";
+import { Search, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { getStockStatus } from "@/lib/mood";
 import { notify } from "@/lib/notify";
 import { FormDialog } from "@/components/ui/FormDialog";
@@ -19,8 +20,8 @@ import { useDialogState } from "@/hooks/useDialogState";
 const SORT_OPTIONS = [
   { label: "Name A–Z", value: "name-asc" },
   { label: "Name Z–A", value: "name-desc" },
-  { label: "Qty Low–High", value: "qty-asc" },
-  { label: "Qty High–Low", value: "qty-desc" },
+  { label: "Fewest first", value: "qty-asc" },
+  { label: "Most first", value: "qty-desc" },
 ]
 
 const emptyForm = {
@@ -248,24 +249,12 @@ export default function ProductsClient({
         compact={embedded}
         count={products.length}
         actions={
+          // In the header, not floating, so it never covers a row's buttons
           products.length > 0 && (
-            <div className="relative">
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                aria-label="Sort products"
-                className="h-9 cursor-pointer appearance-none rounded-full border bg-card pr-8 pl-3 text-sm font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/60"
-              >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-              <ArrowUpDown
-                size={14}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground"
-              />
-            </div>
+            <Button size="sm" onClick={handleAdd}>
+              <Plus aria-hidden="true" />
+              Add product
+            </Button>
           )
         }
       />
@@ -280,23 +269,32 @@ export default function ProductsClient({
         />
       ) : (
         <>
-          {/* Search */}
-          <div className="relative mb-4">
-            <label htmlFor={fieldId("search")} className="sr-only">
-              Search products
-            </label>
-            <Search
-              size={18}
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              id={fieldId("search")}
-              type="search"
-              placeholder="Search products…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10"
+          {/* Search and sort */}
+          <div className="mb-4 flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <label htmlFor={fieldId("search")} className="sr-only">
+                Search products
+              </label>
+              <Search
+                size={18}
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                id={fieldId("search")}
+                type="search"
+                placeholder="Search products…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <SortSelect
+              label="Sort products"
+              size="default"
+              value={sort}
+              onChange={setSort}
+              options={SORT_OPTIONS}
             />
           </div>
 
@@ -313,14 +311,14 @@ export default function ProductsClient({
               }
             />
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ListGroup>
               {displayed.map((product) => {
                 const status = getStockStatus(product);
                 return (
                   <li
                     key={product.id}
                     data-stock={status}
-                    className="flex items-center gap-2 rounded-card border bg-card py-3 pr-2 pl-4 shadow-card"
+                    className="flex items-center gap-2 py-3 pr-2 pl-4"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -360,10 +358,8 @@ export default function ProductsClient({
                   </li>
                 );
               })}
-            </ul>
+            </ListGroup>
           )}
-
-          <FloatingAction label="Add product" onClick={handleAdd} spacer={!embedded} />
         </>
       )}
 
@@ -371,9 +367,9 @@ export default function ProductsClient({
       <FormDialog
         open={formOpen}
         onOpenChange={closeForm}
-        title={editing ? "Edit Product" : "Add Product"}
+        title={editing ? "Edit product" : "Add product"}
         onSubmit={handleSubmit}
-        submitLabel={editing ? "Save Changes" : "Add Product"}
+        submitLabel={editing ? "Save changes" : "Add product"}
       >
         <div className="flex flex-col gap-1.5">
           <label htmlFor={fieldId("name")} className="text-sm font-medium">
@@ -471,7 +467,7 @@ export default function ProductsClient({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={closeDelete}
-        title="Delete Product"
+        title="Delete product"
         description={`Are you sure you want to delete "${deleteTarget?.name}"? This cannot be undone.`}
         onConfirm={handleDelete}
       />

@@ -68,14 +68,19 @@ describe("WelcomePage", () => {
   });
 
   it.each([
-    [{ status: "before", daysUntilStart: 33, weeksUntilStart: 5 }, "Rainy season starts in 5 weeks"],
-    [{ status: "before", daysUntilStart: 3, weeksUntilStart: 1 }, "Rainy season starts this week"],
+    [{ status: "before", daysUntilStart: 33, weeksUntilStart: 5 }, "Rainy season starts in 5 weeks."],
+    [{ status: "before", daysUntilStart: 3, weeksUntilStart: 1 }, "Rainy season starts this week."],
     [{ status: "during", daysUntilStart: null, weeksUntilStart: null }, "It's rainy season. Is your pantry ready?"],
-    [{ status: "off", daysUntilStart: 171, weeksUntilStart: 25 }, "Be ready for the next rainy season"],
-  ])("shows a season note (%o)", (season, note) => {
+  ])("shows a season note when the season is close (%o)", (season, note) => {
     getSeason.mockReturnValue(season);
     render(<WelcomePage />);
     expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("has no season note in the off season", () => {
+    render(<WelcomePage />);
+    expect(screen.queryByText(/rainy season (starts|is about)/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/It's rainy season/)).not.toBeInTheDocument();
   });
 
   it("signs the footer with the Pantry logo", () => {
@@ -87,31 +92,30 @@ describe("WelcomePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists the app's features", () => {
+  it("shows how Pantry watches a typhoon kit", () => {
     render(<WelcomePage />);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Your typhoon kit, counted" }),
+    ).toBeInTheDocument();
     for (const title of [
-      "Stock list",
-      "Low-stock alerts",
-      "Shopping list",
-      "AI assistant",
+      "Flagged before it runs out",
+      "Straight onto your shopping list",
+      "A heads-up before June",
+      "Ask Bitbit",
     ]) {
-      expect(
-        screen.getByRole("heading", { level: 3, name: title }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 3, name: title })).toBeInTheDocument();
     }
+    // The sample kit is summed up for screen readers; its rows are inert
+    const kit = screen.getByRole("figure");
+    expect(within(kit).getByText("5 of 7 ready")).toBeInTheDocument();
+    expect(
+      within(kit).getByText("An example kit: canned goods are low and candles are out."),
+    ).toBeInTheDocument();
   });
 
-  it("explains how to get started in three steps", () => {
+  it("links 'See how it works' to the kit section", () => {
     render(<WelcomePage />);
-    for (const title of [
-      "Sign in with Google",
-      "Add your items",
-      "Update as you go",
-    ]) {
-      expect(
-        screen.getByRole("heading", { level: 3, name: title }),
-      ).toBeInTheDocument();
-    }
+    expect(screen.getByRole("link", { name: "See how it works" })).toHaveAttribute("href", "#kit");
   });
 
   it("offers Google sign-in in the hero and the closing call to action", () => {

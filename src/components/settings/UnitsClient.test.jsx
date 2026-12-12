@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import UnitsClient from './UnitsClient';
 
@@ -23,7 +23,7 @@ jest.mock('sonner', () => ({
 
 jest.mock('@/components/ui/FormDialog', () => ({
   FormDialog: ({ children, ...props }) => (
-    <div data-testid="form-dialog" data-open={props.open}>
+    <div data-testid="form-dialog" data-open={props.open} hidden={!props.open}>
       <h2>{props.title}</h2>
       <button onClick={props.onSubmit}>{props.submitLabel}</button>
       <button onClick={props.onOpenChange}>Close</button>
@@ -93,7 +93,7 @@ describe('UnitsClient CRUD Operations', () => {
       const user = userEvent.setup();
       render(<UnitsClient units={[]} />);
 
-      // The floating button only comes with a list
+      // The header's add button only comes with a list
       expect(screen.queryByRole('button', { name: 'Add unit' })).not.toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Add a unit' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
@@ -118,7 +118,7 @@ describe('UnitsClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Add unit' }));
       expect(screen.getByTestId('form-dialog')).toHaveAttribute('data-open', 'true');
-      expect(screen.getByRole('button', { name: 'Add Unit' })).toBeInTheDocument();
+      expect(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add unit' })).toBeInTheDocument();
     });
 
     it('creates a new unit successfully', async () => {
@@ -132,7 +132,7 @@ describe('UnitsClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Add unit' }));
       await user.type(screen.getByPlaceholderText(/Unit name/), 'liters');
-      await user.click(screen.getByRole('button', { name: 'Add Unit' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add unit' }));
 
       await waitFor(() => {
         expect(mockInsert).toHaveBeenCalledWith({ name: 'liters', user_id: 'user-1' });
@@ -147,7 +147,7 @@ describe('UnitsClient CRUD Operations', () => {
       render(<UnitsClient units={sampleUnits} />);
 
       await user.click(screen.getByRole('button', { name: 'Add unit' }));
-      await user.click(screen.getByRole('button', { name: 'Add Unit' }));
+      await user.click(within(screen.getByTestId('form-dialog')).getByRole('button', { name: 'Add unit' }));
 
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledWith('Name cannot be empty');
@@ -161,7 +161,7 @@ describe('UnitsClient CRUD Operations', () => {
       render(<UnitsClient units={sampleUnits} />);
 
       await user.click(screen.getByRole('button', { name: 'Edit kg' }));
-      expect(screen.getByText('Edit Unit')).toBeInTheDocument();
+      expect(screen.getByText('Edit unit')).toBeInTheDocument();
       expect(screen.getByPlaceholderText(/Unit name/)).toHaveValue('kg');
     });
 
@@ -179,7 +179,7 @@ describe('UnitsClient CRUD Operations', () => {
       await user.click(screen.getByRole('button', { name: 'Edit kg' }));
       await user.clear(screen.getByPlaceholderText(/Unit name/));
       await user.type(screen.getByPlaceholderText(/Unit name/), 'grams');
-      await user.click(screen.getByText('Save Changes'));
+      await user.click(screen.getByText('Save changes'));
 
       await waitFor(() => {
         expect(mockUpdate).toHaveBeenCalledWith({
@@ -199,7 +199,7 @@ describe('UnitsClient CRUD Operations', () => {
 
       await user.click(screen.getByRole('button', { name: 'Delete kg' }));
       expect(screen.getByTestId('confirm-dialog')).toHaveAttribute('data-open', 'true');
-      expect(screen.getByText('Delete Unit')).toBeInTheDocument();
+      expect(screen.getByText('Delete unit')).toBeInTheDocument();
       expect(screen.getByText(/Are you sure you want to delete "kg"/)).toBeInTheDocument();
     });
 
