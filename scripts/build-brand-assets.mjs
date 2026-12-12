@@ -7,6 +7,7 @@
  *   add --preview <dir> to also write contact sheets
  *
  * Mascot: assets/mascot/bitbit-<pose>.png, stickers on an opaque background
+ *   (about 2 MB each, so kept out of git: put the originals there to rebuild)
  *   -> public/mascot/bitbit-<pose>.webp with the background cut out. Every
  *      character pose gets the same square crop, so poses line up when Bitbit
  *      crossfades from one mood to another.
@@ -20,7 +21,7 @@
  *      apple-touch-icon.png (home screen: the head on a rainy-night tile)
  */
 import sharp from "sharp";
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -168,8 +169,14 @@ const raw = ({ data, w, h }) => sharp(data, { raw: { width: w, height: h, channe
 
 async function buildMascot() {
   mkdirSync(OUT_DIR, { recursive: true });
-  const files = readdirSync(SRC_DIR).filter((f) => /^bitbit-[a-z]+\.png$/.test(f));
-  if (files.length === 0) throw new Error(`No bitbit-*.png files in ${SRC_DIR}`);
+  const files = existsSync(SRC_DIR)
+    ? readdirSync(SRC_DIR).filter((f) => /^bitbit-[a-z]+\.png$/.test(f))
+    : [];
+  if (files.length === 0) {
+    throw new Error(
+      `No bitbit-*.png files in ${SRC_DIR}. The source art isn't in git; copy the originals there first.`,
+    );
+  }
 
   const stickers = [];
   for (const file of files) {
