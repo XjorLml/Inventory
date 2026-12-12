@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { sampleWeather } from "@/lib/weather";
 import { useLocalWeather } from "@/lib/local-weather";
+import ForecastStrip from "./ForecastStrip";
 import WeatherChip from "./WeatherChip";
 import WeatherSettings from "./WeatherSettings";
 
@@ -25,14 +26,54 @@ function given(state) {
 const credit = () => screen.getByRole("link", { name: /Weather data by Open-Meteo\.com/ });
 
 describe("WeatherChip", () => {
-  it("shows the weather and temperature, and credits Open-Meteo", () => {
+  it("shows the weather and temperature, with nothing else beside it", () => {
     const { container } = render(<WeatherChip weather={raining} />);
 
-    expect(container).toHaveTextContent("Rain · 26°");
+    expect(container).toHaveTextContent(/^Rain · 26°Weather near you: Rain, 26 degrees\.$/);
     expect(screen.getByText("Weather near you: Rain, 26 degrees.")).toHaveClass("sr-only");
-    expect(credit()).toHaveAttribute("href", "https://open-meteo.com/");
-    expect(credit()).toHaveAttribute("target", "_blank");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("ForecastStrip", () => {
+  const hours = () => within(screen.getByRole("list", { name: "The next few hours" })).getAllByRole("listitem");
+
+  it("shows now and the next five hours, in the forecast's local time", () => {
+    // Fetched at 14:20 in Manila; the strip reads Now, 3 PM ... 7 PM
+    render(<ForecastStrip weather={sampleWeather("rain-soon", NOW)} />);
+
+    expect(hours()).toHaveLength(6);
+    expect(hours().map((li) => li.querySelector("[aria-hidden]").textContent)).toEqual([
+      "Now",
+      "3 PM",
+      "4 PM",
+      "5 PM",
+      "6 PM",
+      "7 PM",
+    ]);
+  });
+
+  it("gives each hour its weather and chance of rain, for screen readers too", () => {
+    render(<ForecastStrip weather={sampleWeather("rain-soon", NOW)} />);
+
+    expect(hours()[0]).toHaveTextContent("Now: Cloudy, 30% chance of rain");
+    expect(hours()[2]).toHaveTextContent("4 PM: Rain, 80% chance of rain");
+    expect(hours()[3]).toHaveTextContent("5 PM: Heavy rain, 90% chance of rain");
+  });
+
+  it("picks out storms in amber and likely rain in blue", () => {
+    render(<ForecastStrip weather={sampleWeather("storm", NOW)} />);
+    const chance = (li) => within(li).getByText(/^\d+%$/);
+
+    expect(chance(hours()[0])).toHaveClass("text-warning"); // thunderstorm now
+    expect(chance(hours()[3])).toHaveClass("text-rain"); // heavy rain
+  });
+
+  it("calls a dry hour dry", () => {
+    render(<ForecastStrip weather={sampleWeather("clear", NOW)} />);
+    expect(hours()[1]).toHaveTextContent("3 PM: Partly cloudy, 10% chance of rain");
+    expect(within(hours()[1]).getByText("10%")).toHaveClass("text-muted-foreground");
   });
 });
 

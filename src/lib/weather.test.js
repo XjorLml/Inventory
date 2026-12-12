@@ -23,9 +23,12 @@ import {
   describeWeather,
   formatTemperature,
   getRainAlert,
+  hourLabel,
+  isDaytime,
   parseForecast,
   roundCoordinate,
   sampleWeather,
+  upcomingHours,
 } from "./weather";
 
 const HOUR = 3_600_000;
@@ -107,13 +110,14 @@ describe("parseForecast", () => {
     },
   };
 
-  it("keeps what the alerts need, with times in ms", () => {
+  it("keeps what the alerts need, with times in ms and the place's UTC offset", () => {
     expect(parseForecast(response, 123)).toEqual({
       temperature: 34.3,
       code: 1,
       isDay: true,
       precipitation: 0,
       wind: 18.4,
+      utcOffset: 28800,
       fetchedAt: 123,
       hours: [
         { time: 1797048000000, probability: 3, precipitation: 0, code: 1, wind: 18 },
@@ -293,7 +297,48 @@ describe("alertHeadline", () => {
   });
 });
 
+describe("upcomingHours", () => {
+  it("starts with the hour we're in", () => {
+    const hours = upcomingHours(forecast(), 3);
+    expect(hours.map((h) => h.inHours)).toEqual([0, 1, 2]);
+    expect(hours[0].time).toBe(START);
+  });
+
+  it("drops hours that are over", () => {
+    const later = NOW + 50 * 60_000; // 15:10
+    expect(upcomingHours(forecast(), 2, later).map((h) => h.time)).toEqual([
+      START + HOUR,
+      START + 2 * HOUR,
+    ]);
+  });
+});
+
+describe("hourLabel and isDaytime", () => {
+  const MANILA = 8 * 3600;
+  const at = (iso) => new Date(iso).getTime();
+
+  it("prints the hour at the forecast's place", () => {
+    expect(hourLabel(at("2026-12-12T15:00:00+08:00"), MANILA)).toBe("3 PM");
+    expect(hourLabel(at("2026-12-12T00:00:00+08:00"), MANILA)).toBe("12 AM");
+    expect(hourLabel(at("2026-12-12T12:00:00+08:00"), MANILA)).toBe("12 PM");
+    expect(hourLabel(at("2026-12-12T09:00:00+08:00"), MANILA)).toBe("9 AM");
+    // The same moment in UTC
+    expect(hourLabel(at("2026-12-12T15:00:00+08:00"), 0)).toBe("7 AM");
+  });
+
+  it("calls 6 AM to 6 PM daytime", () => {
+    expect(isDaytime(at("2026-12-12T06:00:00+08:00"), MANILA)).toBe(true);
+    expect(isDaytime(at("2026-12-12T17:00:00+08:00"), MANILA)).toBe(true);
+    expect(isDaytime(at("2026-12-12T18:00:00+08:00"), MANILA)).toBe(false);
+    expect(isDaytime(at("2026-12-12T02:00:00+08:00"), MANILA)).toBe(false);
+  });
+});
+
 describe("sampleWeather", () => {
+  it("is a Manila forecast", () => {
+    expect(sampleWeather("clear", NOW).utcOffset).toBe(8 * 3600);
+  });
+
   it("makes each preview's alert", () => {
     const kinds = WEATHER_SAMPLES.map((kind) => getRainAlert(sampleWeather(kind, NOW))?.kind);
     expect(kinds).toEqual([undefined, "rain-soon", "raining", "storm"]);

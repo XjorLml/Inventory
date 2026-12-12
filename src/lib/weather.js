@@ -57,7 +57,8 @@ const number = (value) => (typeof value === "number" && Number.isFinite(value) ?
 
 /**
  * The parts of an Open-Meteo response the app uses. Times are in ms; the
- * first hour is the one we're in. Throws when the response isn't a forecast.
+ * first hour is the one we're in; utcOffset (seconds) is the forecast
+ * place's, for showing its hours. Throws when the response isn't a forecast.
  */
 export function parseForecast(json, fetchedAt = Date.now()) {
   const current = json?.current;
@@ -84,6 +85,7 @@ export function parseForecast(json, fetchedAt = Date.now()) {
       code: at("weather_code", i),
       wind: at("wind_speed_10m", i) ?? 0,
     })),
+    utcOffset: number(json.utc_offset_seconds) ?? 0,
     fetchedAt,
   };
 }
@@ -115,6 +117,30 @@ export const formatTemperature = (celsius) => `${Math.round(celsius)}°`;
 // Hours from now until an hourly slot starts; 0 for the slot we're in
 const hoursUntil = (slot, now) => Math.max(0, Math.ceil((slot.time - now) / HOUR_MS));
 
+/** The hour we're in, then the ones after it: [{ ...slot, inHours }]. */
+export function upcomingHours(weather, count = Infinity, now = weather.fetchedAt) {
+  return weather.hours
+    .filter((slot) => slot.time + HOUR_MS > now)
+    .slice(0, count)
+    .map((slot) => ({ ...slot, inHours: hoursUntil(slot, now) }));
+}
+
+// The hour of day at the forecast's place. Worked out by hand rather than
+// with Intl, so the server and the browser always print the same thing.
+const localHour = (time, utcOffset = 0) => new Date(time + utcOffset * 1000).getUTCHours();
+
+/** "3 PM", at the forecast's place. */
+export function hourLabel(time, utcOffset = 0) {
+  const hour = localHour(time, utcOffset);
+  return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+/** Roughly daylight (6 AM to 6 PM) at the forecast's place, for day or night icons. */
+export function isDaytime(time, utcOffset = 0) {
+  const hour = localHour(time, utcOffset);
+  return hour >= 6 && hour < 18;
+}
+
 /**
  * The heads-up the weather calls for, if any, most serious first:
  * - { kind: "storm", cause: "thunder" | "wind", inHours }: a thunderstorm,
@@ -125,9 +151,7 @@ const hoursUntil = (slot, now) => Math.max(0, Math.ceil((slot.time - now) / HOUR
  */
 export function getRainAlert(weather, now = weather?.fetchedAt ?? Date.now()) {
   if (!weather) return null;
-  const upcoming = weather.hours
-    .filter((slot) => slot.time + HOUR_MS > now)
-    .map((slot) => ({ ...slot, inHours: hoursUntil(slot, now) }));
+  const upcoming = upcomingHours(weather, Infinity, now);
 
   if (isStormCode(weather.code)) return { kind: "storm", cause: "thunder", inHours: 0 };
   if (weather.wind >= GALE_KMH) return { kind: "storm", cause: "wind", inHours: 0 };
@@ -170,8 +194,8 @@ export function alertHeadline(alert) {
 export const WEATHER_SAMPLES = ["clear", "rain-soon", "raining", "storm"];
 
 /**
- * A made-up forecast for previews and tests: "clear", "rain-soon" (rain in
- * about 2 hours), "raining" or "storm" (a thunderstorm now).
+ * A made-up Manila forecast for previews and tests: "clear", "rain-soon"
+ * (rain in about 2 hours), "raining" or "storm" (a thunderstorm now).
  */
 export function sampleWeather(kind, now = Date.now(), { isDay = true } = {}) {
   const start = Math.floor(now / HOUR_MS) * HOUR_MS;
@@ -182,21 +206,38 @@ export function sampleWeather(kind, now = Date.now(), { isDay = true } = {}) {
     code: 2,
     wind: 12,
   }));
-  const wet = (from, to, slot) => {
+  // Change the hours from..to (inclusive)
+  const set = (from, to, slot) => {
     for (let i = from; i <= to; i++) hours[i] = { ...hours[i], ...slot };
   };
-  const base = { temperature: 31, code: 1, isDay, precipitation: 0, wind: 12, hours, fetchedAt: now };
+  const base = {
+    temperature: 31,
+    code: 1,
+    isDay,
+    precipitation: 0,
+    wind: 12,
+    hours,
+    utcOffset: 8 * 3600,
+    fetchedAt: now,
+  };
 
   if (kind === "rain-soon") {
-    wet(2, 4, { probability: 80, precipitation: 2.4, code: 63 });
+    set(0, 1, { probability: 30, code: 3 });
+    set(2, 2, { probability: 80, precipitation: 2.4, code: 63 });
+    set(3, 3, { probability: 90, precipitation: 6.2, code: 65 });
+    set(4, 5, { probability: 60, precipitation: 0.8, code: 61 });
     return { ...base, temperature: 29, code: 3 };
   }
   if (kind === "raining") {
-    wet(0, 3, { probability: 90, precipitation: 3.1, code: 63 });
+    set(0, 1, { probability: 90, precipitation: 3.1, code: 63 });
+    set(2, 3, { probability: 70, precipitation: 1.2, code: 61 });
+    set(4, 5, { probability: 40, code: 3 });
     return { ...base, temperature: 26, code: 63, precipitation: 0.8 };
   }
   if (kind === "storm") {
-    wet(0, 5, { probability: 95, precipitation: 8.5, code: 95, wind: 48 });
+    set(0, 2, { probability: 95, precipitation: 8.5, code: 95, wind: 48 });
+    set(3, 4, { probability: 85, precipitation: 4.0, code: 65, wind: 36 });
+    set(5, 5, { probability: 60, precipitation: 1.0, code: 61 });
     return { ...base, temperature: 25, code: 95, precipitation: 2.6, wind: 48 };
   }
   return base;

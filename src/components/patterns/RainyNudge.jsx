@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Umbrella, X } from "lucide-react";
+import { ArrowUpRight, CloudLightning, CloudRain, Umbrella, X } from "lucide-react";
 import Bitbit from "@/components/mascot/Bitbit";
 import RainBackdrop from "@/components/brand/RainBackdrop";
+import ForecastStrip from "@/components/weather/ForecastStrip";
 import { buttonVariants } from "@/components/ui/button";
 import { countStock } from "@/lib/mood";
 import { getRainReadiness } from "@/lib/emergency";
@@ -76,22 +77,12 @@ function KitLine({ kit }) {
   );
 }
 
-function ExternalLink({ href, children, className }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className={cn(
-        "rounded-sm underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
-        className,
-      )}
-    >
-      {children}
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  );
-}
+// How each weather alert is labelled: amber for a storm, blue for rain
+const ALERT_STYLES = {
+  storm: { label: "Storm alert", Icon: CloudLightning, className: "bg-warning/15 text-warning" },
+  raining: { label: "Rain alert", Icon: CloudRain, className: "bg-rain/15 text-rain" },
+  "rain-soon": { label: "Rain alert", Icon: Umbrella, className: "bg-rain/15 text-rain" },
+};
 
 // What the card says for a weather alert, after the headline
 function weatherLine(alert, needed) {
@@ -101,6 +92,87 @@ function weatherLine(alert, needed) {
     return `${count} ${alert.inHours === 0 ? "Only go out if it's safe." : "Stock up before it arrives."}`;
   }
   return `${count} ${alert.kind === "raining" ? "Stock up between downpours." : "Stock up before the rain."}`;
+}
+
+/**
+ * The weather alert: what's coming and the next few hours on a rainy-night
+ * card, then what it means for the pantry. Open-Meteo is credited at the foot.
+ */
+function WeatherCard({ alert, weather, needed, kit, link, dismissButton, className }) {
+  const storm = alert.kind === "storm";
+  const { label, Icon, className: tone } = ALERT_STYLES[alert.kind];
+
+  return (
+    <section
+      aria-label="Weather alert"
+      data-alert={alert.kind}
+      className={cn(
+        "dark relative isolate mb-5 overflow-hidden rounded-card border border-white/10 bg-card text-foreground shadow-raised",
+        storm && "border-warning/40",
+        className,
+      )}
+    >
+      <RainBackdrop className="-z-10 opacity-60" />
+
+      <div className="flex items-center gap-3 p-4 pr-12 pb-3">
+        <Bitbit pose="umbrella" size={56} alt="" rainy />
+        <div className="min-w-0">
+          <p
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+              tone,
+            )}
+          >
+            <Icon size={14} aria-hidden="true" />
+            {label}
+          </p>
+          <p className="mt-1 font-heading text-lg leading-snug font-semibold">
+            {alertHeadline(alert)}
+          </p>
+        </div>
+      </div>
+
+      {weather && <ForecastStrip weather={weather} className="mx-4" />}
+
+      <div className="p-4 pt-3">
+        <p className="text-sm text-muted-foreground">{weatherLine(alert, needed)}</p>
+        <KitLine kit={kit} />
+
+        {(link || storm) && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {link}
+            {storm && (
+              // A pointer to the official source; this card is never the warning itself
+              <a
+                href={PAGASA_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-9 items-center gap-1 rounded-sm text-sm font-semibold text-rain underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/60"
+              >
+                PAGASA warnings
+                <ArrowUpRight size={16} aria-hidden="true" />
+                <span className="sr-only"> (official, opens in a new tab)</span>
+              </a>
+            )}
+          </div>
+        )}
+
+        <p className="mt-3 text-xs text-muted-foreground">
+          <a
+            href={WEATHER_CREDIT.href}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-sm underline decoration-muted-foreground/50 underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60"
+          >
+            {WEATHER_CREDIT.label}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </p>
+      </div>
+
+      {dismissButton}
+    </section>
+  );
 }
 
 /**
@@ -120,6 +192,7 @@ function weatherLine(alert, needed) {
 export default function RainyNudge({ products, date, weather, showLink = true, className }) {
   const dismissed = useSyncExternalStore(subscribe, readDismissed, () => "");
   const live = useLocalWeather();
+  const forecast = weather === undefined ? live.weather : weather;
   const alert = weather === undefined ? live.alert : getRainAlert(weather);
 
   const season = getSeason(date);
@@ -132,15 +205,18 @@ export default function RainyNudge({ products, date, weather, showLink = true, c
   const topic = weatherAlert?.kind ?? season.status;
   if (dismissed.split(",").includes(topic)) return null;
 
-  const link = showLink && needed > 0 && (
-    // Outline, so the screen's one filled button stays its own action ("Add item")
-    <Link
-      href="/shopping-list"
-      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-3")}
-    >
-      See shopping list
-    </Link>
-  );
+  const shoppingLink = (className) =>
+    showLink &&
+    needed > 0 && (
+      // Outline, so the screen's one filled button stays its own action ("Add item")
+      <Link
+        href="/shopping-list"
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
+      >
+        See shopping list
+      </Link>
+    );
+  const link = shoppingLink();
   const label = weatherAlert ? "Weather alert" : "Rainy season reminder";
   const dismissButton = (
     <button
@@ -153,7 +229,23 @@ export default function RainyNudge({ products, date, weather, showLink = true, c
     </button>
   );
 
-  if (!weatherAlert && season.status === "off") {
+  if (weatherAlert) {
+    // A card-coloured outline button vanishes on this card; lift it a little
+    const cardLink = shoppingLink("border-white/20 bg-white/10 hover:bg-white/15");
+    return (
+      <WeatherCard
+        alert={weatherAlert}
+        weather={forecast}
+        needed={needed}
+        kit={kit}
+        link={cardLink}
+        dismissButton={dismissButton}
+        className={className}
+      />
+    );
+  }
+
+  if (season.status === "off") {
     if (kit.short === 0) return null;
     return (
       <section
@@ -176,7 +268,7 @@ export default function RainyNudge({ products, date, weather, showLink = true, c
               {formatCount(kit.short, "emergency item")} {needs(kit.short)} restocking. Top
               up now, before the rush.
             </p>
-            {link}
+            {link && <div className="mt-3">{link}</div>}
           </div>
         </div>
         {dismissButton}
@@ -184,22 +276,13 @@ export default function RainyNudge({ products, date, weather, showLink = true, c
     );
   }
 
-  if (!weatherAlert && needed === 0) return null;
+  if (needed === 0) return null;
 
   const during = season.status === "during";
-  const storm = weatherAlert?.kind === "storm";
-  const headline = weatherAlert ? alertHeadline(weatherAlert) : seasonHeadline(season);
-  const line = weatherAlert
-    ? weatherLine(weatherAlert, needed)
-    : `${formatCount(needed, "item")} ${needs(needed)} restocking. ${
-        during ? "Stock up between downpours." : "Stock up before the rain."
-      }`;
-  const pose = weatherAlert || during ? "umbrella" : "worried";
 
   return (
     <section
       aria-label={label}
-      data-alert={weatherAlert?.kind}
       className={cn(
         "dark relative isolate mb-5 overflow-hidden rounded-card border border-white/10 bg-card p-4 pr-12 text-foreground shadow-raised",
         className,
@@ -207,24 +290,17 @@ export default function RainyNudge({ products, date, weather, showLink = true, c
     >
       <RainBackdrop className="-z-10 opacity-70" />
       <div className="flex items-center gap-3">
-        <Bitbit pose={pose} size="sm" alt="" rainy />
+        <Bitbit pose={during ? "umbrella" : "worried"} size="sm" alt="" rainy />
         <div className="min-w-0">
-          <p className="font-heading text-base leading-snug font-semibold">{headline}</p>
-          <p className="mt-0.5 text-sm text-muted-foreground">{line}</p>
+          <p className="font-heading text-base leading-snug font-semibold">
+            {seasonHeadline(season)}
+          </p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {formatCount(needed, "item")} {needs(needed)} restocking.{" "}
+            {during ? "Stock up between downpours." : "Stock up before the rain."}
+          </p>
           <KitLine kit={kit} />
-          {storm && (
-            <p className="mt-1.5 text-sm">
-              <ExternalLink href={PAGASA_URL} className="font-medium text-rain">
-                Check PAGASA for official warnings
-              </ExternalLink>
-            </p>
-          )}
-          {link}
-          {weatherAlert && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              <ExternalLink href={WEATHER_CREDIT.href}>{WEATHER_CREDIT.label}</ExternalLink>
-            </p>
-          )}
+          {link && <div className="mt-3">{link}</div>}
         </div>
       </div>
       {dismissButton}

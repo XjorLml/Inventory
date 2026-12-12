@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { sampleWeather } from "@/lib/weather";
 import RainyNudge, { DISMISS_KEY, PAGASA_URL, resetRainyNudge } from "./RainyNudge";
@@ -129,10 +129,11 @@ describe("RainyNudge", () => {
       render(<RainyNudge products={stocked} date={OFF} weather={at("storm")} />);
 
       expect(alert()).toHaveAttribute("data-alert", "storm");
+      expect(within(alert()).getByText("Storm alert")).toHaveClass("text-warning");
       expect(alert()).toHaveTextContent("Storm weather near you");
       expect(alert()).toHaveTextContent("Your pantry is stocked.");
       expect(
-        screen.getByRole("link", { name: "Check PAGASA for official warnings (opens in a new tab)" }),
+        screen.getByRole("link", { name: "PAGASA warnings (official, opens in a new tab)" }),
       ).toHaveAttribute("href", PAGASA_URL);
       expect(credit()).toHaveAttribute("href", "https://open-meteo.com/");
       // Nothing to buy, so no shopping list
@@ -153,10 +154,30 @@ describe("RainyNudge", () => {
       render(<RainyNudge products={needsRestock} date={OFF} weather={at("raining")} />);
 
       expect(alert()).toHaveAttribute("data-alert", "raining");
+      expect(within(alert()).getByText("Rain alert")).toHaveClass("text-rain");
       expect(alert()).toHaveTextContent("It's raining near you");
       expect(alert()).toHaveTextContent("2 items need restocking. Stock up between downpours.");
       expect(credit()).toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /PAGASA/ })).not.toBeInTheDocument();
+    });
+
+    it("shows the next few hours, starting now", () => {
+      // 9 AM in Manila
+      render(<RainyNudge products={needsRestock} date={OFF} weather={at("storm")} />);
+      const hours = within(
+        within(alert()).getByRole("list", { name: "The next few hours" }),
+      ).getAllByRole("listitem");
+
+      expect(hours).toHaveLength(6);
+      expect(hours[0]).toHaveTextContent("Now: Thunderstorm, 95% chance of rain");
+      expect(hours[1]).toHaveTextContent("10 AM: Thunderstorm, 95% chance of rain");
+      expect(hours[5]).toHaveTextContent("2 PM: Light rain, 60% chance of rain");
+    });
+
+    it("leaves the hours out of the season reminder", () => {
+      render(<RainyNudge products={needsRestock} date={BEFORE} weather={at("clear")} />);
+      expect(region()).toBeInTheDocument();
+      expect(screen.queryByRole("list")).not.toBeInTheDocument();
     });
 
     it("says when rain is likely", () => {

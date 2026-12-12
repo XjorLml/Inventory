@@ -53,7 +53,10 @@ function readStored() {
     const { latitude, longitude } = value?.coords ?? {};
     if (!value?.enabled || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
     const { forecast } = value;
-    const valid = Number.isFinite(forecast?.fetchedAt) && Array.isArray(forecast?.hours);
+    const valid =
+      Number.isFinite(forecast?.fetchedAt) &&
+      Number.isFinite(forecast?.utcOffset) &&
+      Array.isArray(forecast?.hours);
     return { coords: { latitude, longitude }, forecast: valid ? forecast : null };
   } catch {
     return null;

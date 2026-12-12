@@ -40,6 +40,7 @@ function seed(ageMs, coords = { latitude: 14.6, longitude: 120.98 }) {
     precipitation: 0,
     wind: 5,
     hours: [],
+    utcOffset: 28800,
     fetchedAt,
   };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ enabled: true, coords, forecast }));
@@ -162,6 +163,18 @@ describe("useLocalWeather", () => {
     expect(result.current.weather.temperature).toBe(28);
     await act(async () => {});
     expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("fetches again over a forecast saved without its place's UTC offset", async () => {
+    seed(60_000);
+    const saved = stored();
+    delete saved.forecast.utcOffset;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+
+    const { result } = renderHook(() => useLocalWeather());
+    expect(result.current).toMatchObject({ enabled: true, status: "loading", weather: null });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   it("refreshes an old forecast for the saved place, without a location prompt", async () => {
