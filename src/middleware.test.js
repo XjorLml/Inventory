@@ -8,7 +8,7 @@ jest.mock("@/lib/supabase/middleware", () => ({
   updateSession: jest.fn(),
 }));
 
-const ORIGIN = "https://inventory.example";
+const ORIGIN = "https://pantry.example";
 const passThrough = new Response(null, { status: 200 });
 
 function visit(pathname, user = null) {

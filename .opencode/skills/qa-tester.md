@@ -137,8 +137,8 @@ GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 The repo is auto-detected from your `git remote`. If that fails, set explicitly:
 
 ```env
-GITHUB_OWNER=your-username
-GITHUB_REPO=inventory
+GITHUB_OWNER=XjorLml
+GITHUB_REPO=pantry
 ```
 
 ### 2. MCP server
