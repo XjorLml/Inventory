@@ -23,10 +23,13 @@ import SortSelect from "@/components/patterns/SortSelect";
 import ListGroup from "@/components/patterns/ListGroup";
 import StockRow from "@/components/stock/StockRow";
 import CategoryChips from "@/components/stock/CategoryChips";
+import WeatherChip from "@/components/weather/WeatherChip";
 import { useOptimisticQuantities } from "@/hooks/useOptimisticQuantities";
 import { countStock, getPantryMood, isLow } from "@/lib/mood";
 import { getRainReadiness, isEmergencyCategory } from "@/lib/emergency";
+import { useLocalWeather } from "@/lib/local-weather";
 import { getSeason, seasonCountdown, seasonHeadline } from "@/lib/season";
+import { alertHeadline } from "@/lib/weather";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +56,16 @@ function seasonTip(season, kit) {
     return `${formatCount(kit.short, "emergency item")} ${kit.short === 1 ? "needs" : "need"} restocking before the rains.`;
   }
   return "Your emergency kit is ready for the rains.";
+}
+
+// A tip about the weather outside, when it's on and worth a word
+function weatherTip(alert) {
+  const headline = alertHeadline(alert);
+  if (alert.kind === "storm") {
+    return `${headline}. Check the emergency kit, and PAGASA for official warnings.`;
+  }
+  if (alert.kind === "raining") return `${headline}. Good day to cook from the pantry.`;
+  return `${headline}. Need anything? Go before it pours.`;
 }
 
 // What Bitbit says when tapped, from what's actually in the pantry
@@ -144,7 +157,11 @@ export default function HomeClient({ products, categories }) {
   const counts = countStock(current);
   const mood = getPantryMood(current);
   const season = getSeason();
-  const rainTip = seasonTip(season, getRainReadiness(current));
+  const local = useLocalWeather();
+  const alert = local.alert;
+  const rainTip = alert ? weatherTip(alert) : seasonTip(season, getRainReadiness(current));
+  // Bitbit bobs while it's raining or stormy outside, not for rain that's only forecast
+  const wet = Boolean(alert && alert.kind !== "rain-soon" && alert.inHours === 0);
 
   // Count per category, and what needs restocking in each
   const categoryCounts = {};
@@ -227,6 +244,9 @@ export default function HomeClient({ products, categories }) {
       <PageHeader
         title="Stock list"
         count={products.length}
+        description={
+          local.status === "ready" && local.weather && <WeatherChip weather={local.weather} />
+        }
         mascot={
           !empty && (
             <Bitbit
@@ -235,6 +255,7 @@ export default function HomeClient({ products, categories }) {
               interactive
               tips={tipsFor(mood, counts, rainTip)}
               tipPlacement="bottom-start"
+              rainy={wet}
             />
           )
         }

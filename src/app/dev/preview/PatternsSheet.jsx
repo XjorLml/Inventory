@@ -7,14 +7,25 @@ import StatusPill from "@/components/patterns/StatusPill";
 import QuantityStepper from "@/components/patterns/QuantityStepper";
 import RainyNudge, { resetRainyNudge } from "@/components/patterns/RainyNudge";
 import Bitbit from "@/components/mascot/Bitbit";
+import WeatherChip from "@/components/weather/WeatherChip";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
+import { sampleWeather } from "@/lib/weather";
 import * as fx from "./fixtures";
 
 // Fixed Manila dates so the nudge shows whatever today's season is
 const BEFORE = new Date("2027-05-01T09:00:00+08:00");
 const DURING = new Date("2027-07-15T09:00:00+08:00");
 const OFF = new Date("2026-12-12T09:00:00+08:00");
+
+// Made-up forecasts, fixed in time so the server and browser agree
+const NOW = OFF.getTime();
+const WEATHER = {
+  storm: sampleWeather("storm", NOW),
+  raining: sampleWeather("raining", NOW),
+  rainSoon: sampleWeather("rain-soon", NOW),
+  clear: sampleWeather("clear", NOW),
+};
 
 function Section({ title, children }) {
   return (
@@ -56,12 +67,35 @@ export default function PatternsSheet() {
       </Section>
 
       <Section title="Rainy season nudge">
-        <RainyNudge products={fx.products} date={BEFORE} className="mb-0" />
-        <RainyNudge products={fx.products} date={DURING} showLink={false} className="mb-0" />
-        <RainyNudge products={fx.products} date={OFF} className="mb-0" />
+        <RainyNudge products={fx.products} date={BEFORE} weather={null} className="mb-0" />
+        <RainyNudge
+          products={fx.products}
+          date={DURING}
+          weather={null}
+          showLink={false}
+          className="mb-0"
+        />
+        <RainyNudge products={fx.products} date={OFF} weather={null} className="mb-0" />
         <Button variant="outline" size="sm" className="self-start" onClick={resetRainyNudge}>
           Show dismissed nudges again
         </Button>
+      </Section>
+
+      <Section title="Weather alert">
+        <RainyNudge products={fx.products} date={OFF} weather={WEATHER.storm} className="mb-0" />
+        <RainyNudge
+          products={fx.wellStocked}
+          date={OFF}
+          weather={WEATHER.storm}
+          className="mb-0"
+        />
+        <RainyNudge products={fx.products} date={OFF} weather={WEATHER.raining} className="mb-0" />
+        <RainyNudge products={fx.products} date={OFF} weather={WEATHER.rainSoon} className="mb-0" />
+        <div className="flex flex-col gap-2 rounded-card border bg-card p-4 text-sm text-muted-foreground shadow-card">
+          {Object.entries(WEATHER).map(([name, weather]) => (
+            <WeatherChip key={name} weather={weather} />
+          ))}
+        </div>
       </Section>
 
       <Section title="Status and quantity">

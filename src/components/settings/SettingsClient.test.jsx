@@ -39,6 +39,10 @@ jest.mock('@/components/theme/ThemeToggle', () => ({
   __esModule: true,
   default: () => <div>Theme choice</div>,
 }));
+jest.mock('@/components/weather/WeatherSettings', () => ({
+  __esModule: true,
+  default: () => <div>Weather switch</div>,
+}));
 
 const data = {
   products: [{ id: 1 }, { id: 2 }],
@@ -62,10 +66,11 @@ describe('SettingsClient', () => {
     render(<SettingsClient {...data} />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
-    for (const name of ['Appearance', 'Manage pantry', 'Help']) {
+    for (const name of ['Appearance', 'Local weather', 'Manage pantry', 'Help']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     expect(screen.getByRole('region', { name: 'Appearance' })).toHaveTextContent('Theme choice');
+    expect(screen.getByRole('region', { name: 'Local weather' })).toHaveTextContent('Weather switch');
   });
 
   it('shows the products tab first, with its screen titled as an h3', () => {

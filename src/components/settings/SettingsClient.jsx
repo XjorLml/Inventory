@@ -8,6 +8,7 @@ import UnitsClient from './UnitsClient'
 import ReportBugForm from '@/components/qa/ReportBugForm'
 import FeedbackForm from '@/components/qa/FeedbackForm'
 import ThemeToggle from '@/components/theme/ThemeToggle'
+import WeatherSettings from '@/components/weather/WeatherSettings'
 import PageHeader from '@/components/patterns/PageHeader'
 import { SegmentedControl, tabPanelProps } from '@/components/ui/segmented-control'
 
@@ -81,6 +82,14 @@ export default function SettingsClient({
           description="Choose light, dark, or match your device."
         >
           <ThemeToggle />
+        </Section>
+
+        <Section
+          id="settings-weather"
+          title="Local weather"
+          description="Bitbit can warn you when rain or a storm is coming where you are."
+        >
+          <WeatherSettings />
         </Section>
 
         <Section

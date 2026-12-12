@@ -31,9 +31,17 @@ jest.mock('@/components/ui/dialog', () => ({
   DialogTrigger: ({ children }) => <>{children}</>,
 }));
 
+// Local weather is off unless a test turns it on
+const mockWeatherOff = { enabled: false, status: 'off', weather: null, alert: null };
+jest.mock('@/lib/local-weather', () => ({
+  useLocalWeather: jest.fn(() => mockWeatherOff),
+}));
+
 import { createSupabaseClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import { notify } from '@/lib/notify';
+import { useLocalWeather } from '@/lib/local-weather';
+import { sampleWeather } from '@/lib/weather';
 
 describe('HomeClient CRUD Operations', () => {
   const mockSupabase = {
@@ -473,6 +481,49 @@ describe('HomeClient CRUD Operations', () => {
       expect(summary).toHaveTextContent('1 of 2 ready for the rains');
       // With the season line for whatever today is
       expect(summary.parentElement).toHaveTextContent(/rainy season/i);
+    });
+  });
+
+  describe('Local weather', () => {
+    afterEach(() => useLocalWeather.mockImplementation(() => mockWeatherOff));
+
+    const turnOn = (kind, alert) =>
+      useLocalWeather.mockReturnValue({
+        enabled: true,
+        status: 'ready',
+        weather: sampleWeather(kind, Date.now()),
+        alert,
+      });
+    const bitbit = () => screen.getByRole('button', { name: /Get a tip/ });
+
+    it('shows no weather while it is off', () => {
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+      expect(screen.queryByText(/Weather near you/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Open-Meteo/ })).not.toBeInTheDocument();
+      expect(bitbit()).not.toHaveClass('motion-safe:animate-bob');
+    });
+
+    it('shows the weather under the title, with an alert and a tip from Bitbit', async () => {
+      const user = userEvent.setup();
+      turnOn('raining', { kind: 'raining', inHours: 0 });
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+
+      expect(screen.getByText('Weather near you: Rain, 26 degrees.')).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Weather alert' })).toHaveTextContent(
+        "It's raining near you"
+      );
+      // Bitbit bobs in the rain, and the second tip is about it
+      expect(bitbit()).toHaveClass('motion-safe:animate-bob');
+      await user.click(bitbit());
+      await user.click(bitbit());
+      expect(screen.getByText("It's raining near you. Good day to cook from the pantry.")).toBeInTheDocument();
+    });
+
+    it("doesn't bob for rain that's only forecast", () => {
+      turnOn('rain-soon', { kind: 'rain-soon', inHours: 2 });
+      render(<HomeClient products={sampleProducts} categories={sampleCategories} />);
+      expect(screen.getByText(/Weather near you: Cloudy/)).toBeInTheDocument();
+      expect(bitbit()).not.toHaveClass('motion-safe:animate-bob');
     });
   });
 });
